@@ -827,10 +827,10 @@ function periodLinks(y,s,work,memorial){
 }
 function scopeText(y,work,memorial,s){
  const active=[s.advisor&&advisorName(s.advisor),s.sector,featureLabels[s.kind],s.field].filter(Boolean);
- const year=s.batch==='all'?'Convocations since 2011':s.batch?batchLabel(s.batch):y?period(y):'All years';
- if(!y&&!active.length&&!s.q)return '';
+ const year=y?period(y):'All years';
+ if((s.batch||!y)&&!active.length&&!s.q)return '';
  const allYears=selectedRoute({...s,page:0},null,work,memorial);
- const label=[year,...active].map(esc).join(' <span aria-hidden="true">·</span> ');
+ const label=(s.batch?active:[year,...active]).map(esc).join(' <span aria-hidden="true">·</span> ');
  return '<span>'+label+'</span>'+(y?'<a href="#'+esc(allYears)+'">Search all years</a>':'');
 }
 
@@ -884,7 +884,7 @@ function listing(y,work=false,memorial=false){
    }
   }
   if(!work)for(const tab of ['Grid','List'])$(tab).setAttribute('aria-pressed',String(tab===s.display));
-  $('results').innerHTML=(!ds.length?(memorial?'<p class="empty-memorial">No memorial profiles match this selection. <a href="#in-memoriam" id="allMemorials">View all memorial profiles</a></p>':'<p>No graduates match this selection. Try another name or reset the filters.</p>'):work?'<div class="rows">'+part.map(careerRow).join('')+'</div>':'<div class="cards '+s.display+'">'+part.map(d=>card(d,'',y===2020||y===2010)).join('')+'</div>')+pageControls(s,ds.length);
+  $('results').innerHTML=(!ds.length?(memorial?'<p class="empty-memorial">No memorial profiles match this selection. <a href="#in-memoriam" id="allMemorials">View all memorial profiles</a></p>':'<p>No graduates match this selection. Try another name or reset the filters.</p>'):work?'<div class="rows">'+part.map(careerRow).join('')+'</div>':'<div class="cards '+s.display+'">'+part.map(d=>card(d,'',y===2010||(y===2020&&(!s.batch||s.batch==='all')))).join('')+'</div>')+pageControls(s,ds.length);
 
   if($('clear'))$('clear').onclick=reset
  };
