@@ -483,8 +483,9 @@ function affiliation(d,hero=false){
 const date=d=>d.year?'<span title="'+(d.yearType==='Award'?'PhD award year':'PhD year as reported in the cited records')+'">PhD '+d.year+'</span>':'';
 const sources=d=>'<details class="references"><summary>Sources <small>'+d.sources.length+'</small></summary><ol>'+d.sources.map(([title,url,host],i)=>'<li value="'+(i+1)+'">'+external(url,title)+'<small>'+esc(host)+'</small></li>').join('')+'</ol></details>';
 const timeline=d=>'<div class="timeline">'+d.career.map(g=>'<article><h3>'+esc(g.org||g.roles[0][1])+(g.country&&!['International','Multiple locations'].includes(g.country)?'<strong class="work-place">'+esc(g.country)+'</strong>':'')+'</h3>'+g.roles.map(([dt,role,refs])=>'<div class="post"><span>'+esc(g.org?role:'')+(dt?'<time>'+esc(dt)+'</time>':'')+'</span><small>'+refs.map(n=>'<a href="'+esc(d.sources[n-1][1])+'" aria-label="Source '+n+'" title="'+esc(d.sources[n-1][0])+'" target="_blank" rel="noopener noreferrer">'+n+'</a>').join('')+'</small></div>').join('')+'</article>').join('')+'</div>';
-function card(d,match='',showBatch=false){
- const label=[date(d),showBatch&&d.batch?ordinal(d.batch.number)+' convocation ('+batchDate(d.batch)+')':'',esc(d.area)].filter(Boolean).join(' · ');
+function card(d,match='',showBatch=true){
+ const yearLabel=d.batch?(showBatch?'Batch '+d.batch.year:''):date(d);
+ const label=[yearLabel,esc(d.area)].filter(Boolean).join(' · ');
  return '<a class="card" href="'+path(d)+'"><div class="name">'+portrait(d)+'<div><h3>'+esc(graduateName(d))+'</h3>'+(label?'<div class="meta">'+label+'</div>':'')+'</div></div>'+
  affiliation(d)+
  (d.thesis?'<div class="dissertation"><div class="kicker">Doctoral thesis</div><strong class="titletext">'+esc(d.thesis)+'</strong>'+advisorLine(d)+'</div>':'')+
@@ -594,7 +595,7 @@ function home(y,batch="",count=cohort(y).length){
  lastPhotoKey=photoKey(y);
  const i=albumIndex(),item=pictures[i];
  return '<div class="banner '+(y?'cohort':'landing')+'"><div id="hero-photo" aria-hidden="true" class="'+(item.era!=='Campus'?'archive':'')+'" style="background-image:url(&quot;'+esc(item.src)+'&quot;)"></div><div class="frame"><div class="introduction"><div class="overline">Department of Economics'+(y?' &nbsp; / &nbsp; '+period(y):'')+'</div><h1>Doctoral Alumni</h1>'+
- (y?'<p>'+(batch==='all'?'Convocations since 2011':batch?batchLabel(batch):y===2020?'Recent graduates':'Graduates of the '+period(y))+' · '+count+(count===1?' profile':' profiles')+'</p>':legacy)+
+ (y?'<p>'+(batch==='all'?'Batches since 2011':batch?batchLabel(batch):y===2020?'Recent graduates':'Graduates of the '+period(y))+' · '+count+(count===1?' profile':' profiles')+'</p>':legacy)+
  '</div>'+(y?'<div id="photobar">'+photoCaption(i)+'</div>':world())+'</div></div>'
 }
 const albumPreview=()=>'<section class="album-preview"><div class="eyebrow">Campus life</div><h2>From the archives</h2><div class="prints">'+[1,2,3,4].map(i=>'<button type="button" data-album="'+i+'"><span><img alt="" loading="lazy" src="'+pictures[i].src+'"></span><strong>'+pictures[i].era+'</strong>'+pictures[i].caption+'</button>').join('')+'</div></section>';
@@ -606,7 +607,8 @@ const allFields=[...new Set(data.map(d=>d.area).filter(Boolean))].sort();
 // An editorial selection across disciplines and professions, independent of sorting by name.
 const featured=['r51','h1990-3','r0','r67','r25','r46','r32','r102','r27','h1960-4','h1960-30','r91','d14710','h1960-20','r106','h1960-9','r10','r29'];
 const featureOrder=new Map(featured.map((id,i)=>[id,i]));
-const byFeature=(a,b)=>(featureOrder.get(a.id)??featured.length)-(featureOrder.get(b.id)??featured.length)||(b.year||b.decade||0)-(a.year||a.decade||0)||abc(a,b);
+const listingYear=d=>d.batch?.year||d.year||d.decade;
+const byFeature=(a,b)=>(featureOrder.get(a.id)??featured.length)-(featureOrder.get(b.id)??featured.length)||(listingYear(b)||0)-(listingYear(a)||0)||abc(a,b);
 // Markers represent workplace countries or territories. The hub marks the DSE campus.
 const points={
  'India':[77.21,28.68],'Australia':[134,-25],'Bangladesh':[90,23],'Barbados':[-59.5,13],
@@ -667,7 +669,7 @@ for(const event of ['pointerover','pointerout','focusin','focusout'])document.ad
 
 const listState=()=>({q:'',batch:'',field:'',advisor:'',sector:'',kind:'',order:'featured',page:0,extra:false,display:'Grid'});
 let directoryState=listState(),careerState={...listState(),order:'az'},instState={q:'',kind:'highlight',page:0},prevRoute='',sourceRoute='graduates',selection=[],sy=0,expanded='',pageSize=20;
-for(const d of data)d.search=plain([d.name,d.aliases,d.last,d.notable,d.notableRole,d.area,d.year,d.international?.label,d.supervisor,d.role,d.thesis,d.city,d.country,...d.career.flatMap(g=>[g.country,g.org,...g.roles.map(r=>r[1])])].join(' '));
+for(const d of data)d.search=plain([d.name,d.aliases,d.last,d.notable,d.notableRole,d.area,d.year,d.batch?.year,d.international?.label,d.supervisor,d.role,d.thesis,d.city,d.country,...d.career.flatMap(g=>[g.country,g.org,...g.roles.map(r=>r[1])])].join(' '));
 const discoverIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 6h2c5 0 9 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1.4 5-3.6M14 9c2-2.3 3-3 5-3h2m-4-4 4 4-4 4"/></svg>';
 let lastDiscovery='',periodTarget='';
 // Keep the same person discoverable with dotted, spaced and joined initials.
@@ -688,17 +690,32 @@ const features=[
  ['immediate','Postdoctoral fellowships']
 ];
 const featureLabels=Object.fromEntries(features);
-// The university can hold two convocations in one year. Use the ceremony number as the key.
-const batchDate=b=>b.month+' '+b.year;
-const ceremonies=new Map(data.filter(d=>d.batch).map(d=>[String(d.batch.number),batchDate(d.batch)]));
-const ordinal=n=>n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
-const batchLabel=n=>ordinal(n)+' convocation · '+ceremonies.get(String(n));
-const batchOptions=[['','Recent graduates'],['all','All batches since 2011'],
- ...[...ceremonies.keys()].sort((a,b)=>b-a).map(n=>[n,batchLabel(n)])];
+// Group by convocation year. Keep the individual ceremonies available when a year has two.
+const ceremonies=new Map(data.filter(d=>d.batch).map(d=>[String(d.batch.number),d.batch]));
+const batchYears=new Map();
+for(const [number,b] of [...ceremonies].sort(([a],[b])=>b-a)){
+ const year=String(b.year);
+ if(!batchYears.has(year))batchYears.set(year,[]);
+ batchYears.get(year).push(number);
+}
+const batchDetail=b=>String(b.year)+(batchYears.get(String(b.year)).length>1?' · '+b.month:'');
+const batchLabel=key=>'Batch '+(ceremonies.has(key)?batchDetail(ceremonies.get(key)):key);
+const batchOptions=[['','Recent graduates'],['all','All batches since 2011']];
+for(const [year,numbers] of batchYears){
+ batchOptions.push([year,batchLabel(year)]);
+ if(numbers.length>1)for(const n of numbers)batchOptions.push([n,batchLabel(n)]);
+}
+function batchKey(key){
+ if(key==='all'||batchYears.has(key))return key;
+ const b=ceremonies.get(key);
+ if(!b)return '';
+ // Old links use the ceremony number even when only one ceremony was held.
+ return batchYears.get(String(b.year)).length===1?String(b.year):key;
+}
 function batchControl(s){
- return '<div class="batch-control"><label for="batch">DU convocation batch</label>'+
-  picker('batch','DU convocation batch',batchOptions,s)+
-  '<span>The convocation year may differ from the PhD award year.</span></div>';
+ return '<div class="batch-control"><label for="batch">Batch</label>'+
+  picker('batch','Batch by convocation year',batchOptions,s)+
+  '<span>Each batch corresponds to the year of the DU convocation.</span></div>';
 }
 function hasFeature(d,k){
  if(k==='immediate')return [d.immediateRole,...d.career.flatMap(g=>g.roles.map(r=>r[1]))].some(r=>/post[- ]?doctoral\b.*\bfellow/i.test(r||''));
@@ -713,15 +730,16 @@ const optionTypes={
 };
 function profilesIn(y,work,memorial,batch=''){
  const eligible=y===2020&&!memorial&&batch
-  ?data.filter(d=>d.batch&&(batch==='all'||String(d.batch.number)===batch))
+  ?data.filter(d=>d.batch&&(batch==='all'||String(d.batch.year)===batch||String(d.batch.number)===batch))
   :y?cohort(y):data;
  return eligible.filter(d=>(!work||d.career.length)&&(!memorial||d.deceased));
 }
 function makePredicate(s){
  const q=cleanQuery(s.q),key=nameKey(q),exact=advisorKeys.get(key);
+ const batchQuery=q.match(/^batch(?: of)? (\d{4})$/);
  return d=>(!s.field||s.field===d.area)&&(!s.advisor||advisors(d).includes(s.advisor))&&
   (!s.sector||d.sector===s.sector)&&(!s.kind||hasFeature(d,s.kind))&&
-  (!q||(exact?advisors(d).includes(exact)||personKeys.get(d).includes(key):matches(d.search,q)));
+  (!q||(batchQuery?d.batch?.year===Number(batchQuery[1]):exact?advisors(d).includes(exact)||personKeys.get(d).includes(key):matches(d.search,q)));
 }
 function facetOptions(k,group,s,work,memorial){
  const [title,entries]=optionTypes[k], available=new Set();
@@ -794,8 +812,7 @@ function readFilters(section,key,search){
  const kind=params.get('kind');
  if(section==='institutions')return {...common,kind:institutionModes.includes(kind)?kind:'highlight'};
  const s={...listState(),...common};
- const batch=params.get('batch');
- if((section==='decade'||work)&&key==='2020'&&(batch==='all'||ceremonies.has(batch)))s.batch=batch;
+ if((section==='decade'||work)&&key==='2020')s.batch=batchKey(params.get('batch'));
  let decoded='';try{decoded=decodeURIComponent(key||'')}catch{}
  const teacher=section==='advisor'?decoded:params.get('advisor');
  const area=section==='field'?decoded:params.get('field');
@@ -856,7 +873,7 @@ function listing(y,work=false,memorial=false){
  const showBatches=y===2020&&!memorial;
  const group=profilesIn(y,work,memorial,s.batch);
  const base=profilesIn(y,false,memorial,s.batch);
- const cohortText=s.batch==='all'?' in batches since 2011':s.batch?' in the '+ordinal(s.batch)+' convocation':y===2020?' in the recent cohort':y?' in the '+period(y):' in the directory';
+ const cohortText=s.batch==='all'?' in batches since 2011':s.batch?' in '+batchLabel(s.batch):y===2020?' in the recent cohort':y?' in the '+period(y):' in the directory';
  const facet=(key,title)=>picker(key,title,facetOptions(key,group,s,work,memorial),s);
  const intro=memorial?'<div class="eyebrow">Doctoral alumni</div><h1>In memoriam</h1>':'';
  $('main').innerHTML=(work||memorial?'':home(y,s.batch,base.length))+'<div class="frame content '+(work?'':memorial?'memorial':'directory')+'">'+intro+(work?'<div class="eyebrow">Doctoral alumni</div><h1>Career histories</h1><p class="coverage">Explore documented appointments, affiliations and project roles for '+group.length+' of the '+base.length+(base.length===1?' graduate':' graduates')+cohortText+'. <a href="'+('#'+esc(selectedRoute({...listState(),batch:s.batch},y)))+'">View all graduates</a></p>':'')+
@@ -866,7 +883,7 @@ function listing(y,work=false,memorial=false){
  '<div id="controls"><div id="total" role="status"></div><div class="tools">'+facet('field','Broad field of economics')+picker('order','Sort alumni',work?[['az','Name A–Z'],['recent','Newest first'],['old','Earliest first']]:[['featured','Sort by'],['portraits','Portraits first'],['az','Name A–Z'],['recent','Newest first'],['old','Earliest first']],s)+ (work?'':'<div class="tabs"><button id="Grid">Grid</button><button id="List">List</button></div>')+'</div></div><div id="results"></div></div>';
  const draw=()=>{
   const ds=group.filter(makePredicate(s));
-  ds.sort((a,b)=>s.order==='featured'?(s.batch?b.batch.number-a.batch.number||abc(a,b):byFeature(a,b)):s.order==='az'?abc(a,b):s.order==='portraits'?Number(!!b.photo)-Number(!!a.photo)||abc(a,b):s.order==='recent'?(b.year||b.decade||0)-(a.year||a.decade||0)||abc(a,b):(a.year||a.decade||3000)-(b.year||b.decade||3000)||abc(a,b));
+  ds.sort((a,b)=>s.order==='featured'?(s.batch?b.batch.year-a.batch.year||abc(a,b):byFeature(a,b)):s.order==='az'?abc(a,b):s.order==='portraits'?Number(!!b.photo)-Number(!!a.photo)||abc(a,b):s.order==='recent'?(listingYear(b)||0)-(listingYear(a)||0)||abc(a,b):(listingYear(a)||3000)-(listingYear(b)||3000)||abc(a,b));
   selection=ds;s.page=Math.max(0,Math.min(s.page,Math.ceil(ds.length/pageSize)-1));
   updateChoices(group,s,work,memorial);
   $('periodLinks').innerHTML=periodLinks(y,s,work,memorial);
@@ -884,7 +901,7 @@ function listing(y,work=false,memorial=false){
    }
   }
   if(!work)for(const tab of ['Grid','List'])$(tab).setAttribute('aria-pressed',String(tab===s.display));
-  $('results').innerHTML=(!ds.length?(memorial?'<p class="empty-memorial">No memorial profiles match this selection. <a href="#in-memoriam" id="allMemorials">View all memorial profiles</a></p>':'<p>No graduates match this selection. Try another name or reset the filters.</p>'):work?'<div class="rows">'+part.map(careerRow).join('')+'</div>':'<div class="cards '+s.display+'">'+part.map(d=>card(d,'',y===2010||(y===2020&&(!s.batch||s.batch==='all')))).join('')+'</div>')+pageControls(s,ds.length);
+  $('results').innerHTML=(!ds.length?(memorial?'<p class="empty-memorial">No memorial profiles match this selection. <a href="#in-memoriam" id="allMemorials">View all memorial profiles</a></p>':'<p>No graduates match this selection. Try another name or reset the filters.</p>'):work?'<div class="rows">'+part.map(careerRow).join('')+'</div>':'<div class="cards '+s.display+'">'+part.map(d=>card(d,'',!s.batch||s.batch==='all')).join('')+'</div>')+pageControls(s,ds.length);
 
   if($('clear'))$('clear').onclick=reset
  };
@@ -913,8 +930,8 @@ function profile(d){
  const thesis=d.thesis?'<section class="research"><div class="eyebrow">Doctoral thesis</div><h2><strong>'+esc(d.thesis)+'</strong></h2>'+advisorLine(d,true)+external(d.sources[d.thesisSource-1][1],'Thesis record ↗','record-link')+'</section>':'';
  const journey=d.international?.story?'<section class="journey"><h2>Academic background</h2><p>'+esc(d.international.story)+'</p></section>':'';
  const elsewhere=countryList(d).filter(x=>x!==d.country);
- const batchText=d.batch?ordinal(d.batch.number)+' DU Convocation · '+batchDate(d.batch):'';
- const facts=[['Path to Delhi',d.international?.kind==='path'?'<a class="country-link" href="#international">'+esc(d.international.label)+'</a>':''],[d.country?'Other work locations':'Work locations',elsewhere.map(c=>'<a class="country-link" href="'+destination(c)+'">'+esc(c)+'</a>').join(' · ')],['Field',d.area?'<a class="fieldlink" href="#field/'+encodeURIComponent(d.area)+'">'+esc(d.area)+'</a>':''],[d.yearType==='Award'?'Year of award':'PhD year',d.year],['Convocation batch',d.batch?.ref?external(d.sources[d.batch.ref-1][1],batchText):esc(batchText)],['Thesis submitted',esc(d.submission)],['Institution','Delhi School of Economics, University of Delhi'],['First appointment after the PhD',join([d.firstRole,d.first,d.firstYear])],['Postdoctoral fellowship',join([d.immediate,d.immediateRole,d.immediateYear])],['Sector',d.deceased?'':esc(d.sector)]];
+ const batchText=d.batch?batchDetail(d.batch):'';
+ const facts=[['Path to Delhi',d.international?.kind==='path'?'<a class="country-link" href="#international">'+esc(d.international.label)+'</a>':''],[d.country?'Other work locations':'Work locations',elsewhere.map(c=>'<a class="country-link" href="'+destination(c)+'">'+esc(c)+'</a>').join(' · ')],['Field',d.area?'<a class="fieldlink" href="#field/'+encodeURIComponent(d.area)+'">'+esc(d.area)+'</a>':''],[d.yearType==='Award'?'Year of award':'PhD year',d.year],['Batch',d.batch?.ref?external(d.sources[d.batch.ref-1][1],batchText):esc(batchText)],['Thesis submitted',esc(d.submission)],['Institution','Delhi School of Economics, University of Delhi'],['First appointment after the PhD',join([d.firstRole,d.first,d.firstYear])],['Postdoctoral fellowship',join([d.immediate,d.immediateRole,d.immediateYear])],['Sector',d.deceased?'':esc(d.sector)]];
  const pic=d.photoPage?'<a class="photolink" href="'+esc(d.photoPage)+'" title="Portrait source" aria-label="Portrait source" target="_blank" rel="noopener noreferrer">'+portrait(d,true)+'</a>':portrait(d,true);
  const more=d.decade?cohort(d.decade).filter(a=>a!==d).sort((a,b)=>Number(!!b.photo)-Number(!!a.photo)||abc(a,b)).slice(0,3):[];
  $('main').innerHTML='<div class="frame content bio"><div class="crumb"><a href="#'+esc(sourceRoute)+'" id="return">'+(sourceRoute==='graduates'&&!directoryState.q&&!directoryState.field&&!directoryState.sector&&!directoryState.kind&&!directoryState.advisor?'All graduates':sourceRoute.startsWith('in-memoriam')?'In memoriam':sourceRoute==='international'?'International alumni':'Back to results')+'</a><div>'+(prev?'<a href="'+path(prev)+'">Previous</a>':'')+(next?'<a href="'+path(next)+'">Next</a>':'')+'</div></div>'+
