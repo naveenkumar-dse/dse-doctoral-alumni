@@ -374,17 +374,28 @@ body:has(#album[open]){overflow:hidden}
 .cardbottom a{position:relative;z-index:2;display:inline-block;color:#14564c;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:#97b8b4;overflow-wrap:anywhere;max-width:100%}
 .cardbottom a:hover,.cardbottom a:focus-visible{color:#0d4074;text-decoration-color:currentColor}
 .cardbottom a:focus-visible{outline:2px solid #155488;outline-offset:3px}
-.cardbottom .card-institution{font-weight:650}
+.cardbottom .card-institution,.cardbottom .institution-text{font-weight:650}
+.footer-affiliation{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.footer-affiliation .footer-label{display:block;font:700 .68rem/1.3 var(--sans);letter-spacing:.075em;text-transform:uppercase;color:#22604e;margin:0 0 3px}
+.Grid .card .cardbottom:has(.footer-affiliation){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end}
+.Grid .card .cardbottom:has(.footer-affiliation)>:is(.contact-site,.work-contact){grid-column:1/-1;justify-self:start}
+.Grid .card .cardbottom .footer-affiliation{display:contents}
+.Grid .footer-affiliation .footer-label{grid-column:1/-1;margin-bottom:-5px}
+.Grid .footer-affiliation .card-institution{justify-self:start}
+.Grid .footer-affiliation .card-institution span{white-space:nowrap}
+:is(.fr-row,.List .card,.career) .cardbottom .footer-affiliation{order:-1}
+:is(.fr-row,.List .card,.career) .cardbottom:has(.footer-affiliation){align-items:flex-end;gap:8px 20px}
+.fr-row .cardbottom:has(.footer-affiliation){justify-content:space-between}
 .cardbottom .work-contact,.cardbottom .contact-site{font-weight:400;font-size:.89rem;letter-spacing:0;text-transform:none;min-width:0;line-height:1.35}
 .cardbottom .contact-label{font-size:.83rem;color:#425e77}
 .Grid .card .cardbottom,.fr-row .cardbottom,.career .cardbottom{display:flex;justify-content:flex-start;align-items:baseline;gap:6px 10px;flex-wrap:wrap;font:500 .92rem/1.4 var(--sans)}
-.Grid .cardbottom :is(.work-contact,.contact-site),.fr-row .cardbottom :is(.work-contact,.contact-site){flex:1 0 100%;max-width:100%}
-.Grid .card .cardbottom b,.List .card .cardbottom b{margin-left:auto}
+.Grid .cardbottom :is(.work-contact,.contact-site){flex:1 0 100%;max-width:100%}
+.Grid .card .cardbottom b,.List .card .cardbottom b{margin-left:auto;align-self:flex-end}
 .card .workplace,.fr-row .workplace,.employer .workplace,.mp .workplace,.fr-person .workplace,.identity .workplace{display:block;margin-top:4px;color:#50657a;font:400 .91rem/1.35 var(--sans);letter-spacing:0;text-transform:none}
 .fr-person .workplace,.identity .workplace{color:#d1dfed;font-size:1rem}
 .card .past-place{margin-top:.8rem}
-.card .appointment .role+.organisation,.fr-row .fr-organisation .organisation{display:block;margin-top:.18rem;color:var(--navy);font:700 1.08rem/1.26 var(--serif)}
-.fr-row .fr-organisation .role{display:block;font:400 1rem/1.32 var(--sans);color:#374f69}
+.card .appointment .role+.organisation,.fr-row .fr-organisation .organisation,.career .appointment .organisation{display:block;margin-top:.18rem;color:var(--navy);font:700 1.08rem/1.26 var(--serif)}
+.fr-row .fr-organisation .role,.career .appointment .role{display:block;font:400 1rem/1.32 var(--sans);color:#374f69}
 .fr-row .fr-organisation{margin:0;overflow-wrap:anywhere}
 .fr-row .fr-organisation>span{display:block}
 .fr-row .cardbottom{width:100%;margin-top:0;padding-top:.8rem}
@@ -817,9 +828,11 @@ function publicContact(p){
  return external(url,label+' ↗','contact-site')
 }
 function cardLinks(p,org,profile=false){
- const school=shortInstitution(p,org),contact=publicContact(p);
+ const contact=publicContact(p);
+ const school=p.current&&org?shortInstitution(p,org)||'<span class="institution-text">'+esc(org)+'</span>':'';
+ const affiliation=school?'<div class="footer-affiliation"><span class="footer-label">Current affiliation</span>'+school+'</div>':'';
  if(!profile&&!school&&!contact)return '';
- return '<div class="cardbottom">'+contact+(school||(p.deceased?'<span>In memoriam</span>':''))+(profile?'<b>View profile</b>':'')+'</div>'
+ return '<div class="cardbottom">'+contact+(affiliation||(p.deceased?'<span>In memoriam</span>':''))+(profile?'<b>View profile</b>':'')+'</div>'
 }
 const employer=d=>d.notable||d.last;
 const position=d=>d.notableRole||d.role;
@@ -836,8 +849,9 @@ function affiliation(d,hero=false,other=''){
  const institution=hero&&d.current?institutionLink(employer(d),d.home):esc(employer(d));
  const when=(!d.current&&!d.deceased&&d.lastYear)?' · '+d.lastYear:'';
  const role=position(d)?'<strong class="role">'+esc(position(d))+'</strong>':'';
+ const heading=d.current&&!hero?'Position and affiliation':affiliationLabel(d);
  const school='<div class="organisation">'+institution+'</div>';
- return '<div class="appointment"><div class="kicker">'+affiliationLabel(d)+when+'</div>'+(d.current?role+school+placeLine(d):school+role)+other+'</div>'
+ return '<div class="appointment"><div class="kicker">'+heading+when+'</div>'+(d.current?role+school+placeLine(d):school+role)+other+'</div>'
 }
 const date=d=>d.year?'<span title="'+(d.yearType==='Award'?'PhD award year':'PhD year as reported in the cited records')+'">PhD '+d.year+'</span>':'';
 const sources=d=>'<details class="references"><summary>Sources <small>'+d.sources.length+'</small></summary><ol>'+d.sources.map(([title,url,host],i)=>'<li value="'+(i+1)+'">'+external(url,title)+'<small>'+esc(host)+'</small></li>').join('')+'</ol></details>';
@@ -1260,7 +1274,13 @@ function turn(s,draw){
  }
 }
 function careerRow(d){
- return '<details class="career" data-id="'+d.slug+'" '+(expanded===d.slug?'open':'')+'><summary>'+portrait(d)+'<div class="label"><strong>'+esc(graduateName(d))+'</strong><span>'+esc(position(d)||d.area)+'</span></div><div class="employer">'+(employer(d)?'<span class="kicker">'+affiliationLabel(d)+'</span>':'')+esc(employer(d)||d.career.at(-1)?.org)+placeLine(d)+cardLinks(d,employer(d))+'</div><span class="plus" aria-hidden="true"></span></summary><div class="inside">'+timeline(d)+'<a class="full" href="'+path(d)+'">View full profile </a>'+sources(d)+'</div></details>'
+ const subhead=d.current?d.area:position(d)||d.area;
+ const current=d.current?affiliation(d):
+  (employer(d)?'<span class="kicker">'+affiliationLabel(d)+'</span>':'')+esc(employer(d)||d.career.at(-1)?.org);
+ return '<details class="career" data-id="'+d.slug+'" '+(expanded===d.slug?'open':'')+'><summary>'+portrait(d)+
+  '<div class="label"><strong>'+esc(graduateName(d))+'</strong>'+(subhead?'<span>'+esc(subhead)+'</span>':'')+'</div>'+
+  '<div class="employer">'+current+cardLinks(d,employer(d))+'</div><span class="plus" aria-hidden="true"></span></summary>'+
+  '<div class="inside">'+timeline(d)+'<a class="full" href="'+path(d)+'">View full profile </a>'+sources(d)+'</div></details>'
 }
 function listing(y,work=false,memorial=false){
  const s=work?careerState:directoryState;
@@ -1467,7 +1487,7 @@ function facultyRows(s){
   const currentRole=r.serving?role:r.currentRole;
   return `<article class="fr-row">
    <a class="fr-heading" href="${esc(facultyUrl(s,r))}">${facultyPortrait(r,alum)}<div class="fr-who"><h3>${esc(facultyName(r))}</h3>${title?'<p>'+esc(title)+'</p>':''}</div><span aria-hidden="true" class="fr-arrow">↗</span></a>
-   ${r.current?'<p class="fr-degree fr-organisation"><span>Current affiliation</span>'+(currentRole?'<strong class="role">'+esc(currentRole)+'</strong>':'')+'<b class="organisation">'+esc(r.current)+'</b>'+placeLine(r)+'</p>':''}
+   ${r.current?'<p class="fr-degree fr-organisation"><span>Position and affiliation</span>'+(currentRole?'<strong class="role">'+esc(currentRole)+'</strong>':'')+'<b class="organisation">'+esc(r.current)+'</b>'+placeLine(r)+'</p>':''}
    ${r.phd?'<p class="fr-degree"><span>Doctorate</span> '+facultyDegree(r)+'</p>':''}
    ${facultyService(r)}
    ${cardLinks(r,r.current)}
@@ -1522,8 +1542,10 @@ function facultyProfile(r,s){
  const evidence=(r.phd?.evidence||[]).map(([title,url])=>
   `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} <span aria-hidden="true">↗</span></a>`).join('');
  const institution=r.current?institutionLink(r.current,r.home):'';
- const atSchool=facultyRole(r)?(r.serving?'':'DSE appointment · ')+esc(facultyRole(r)):'';
- const appointment=r.current?'<p class="fr-current"><span class="fr-kicker">Current affiliation</span>'+(r.currentRole?esc(r.currentRole)+'<br>':'')+institution+placeLine(r)+'</p>':'';
+ const rank=facultyRole(r);
+ const atSchool=rank&&!(r.serving&&r.current)?(r.serving?'':'DSE appointment · ')+esc(rank):'';
+ const currentRole=r.serving?rank:r.currentRole;
+ const appointment=r.current?'<p class="fr-current"><span class="fr-kicker">Current affiliation</span>'+(currentRole?esc(currentRole)+'<br>':'')+institution+placeLine(r)+'</p>':'';
  const website=r.website?`<a class="fr-website" href="${esc(r.website)}" target="_blank" rel="noopener noreferrer">${r.archivedWebsite?'Archived personal website':'Personal website'} <span aria-hidden="true">↗</span></a>`:'';
  const training=r.phd?`<div class="fr-training"><div class="fr-kicker">Doctoral training</div><h2>${facultyDegree(r)}</h2>${label?'<p class="fr-batch">'+esc(label)+'</p>':''}
  ${thesis||guides?'<div class="fr-thesis">'+(thesis?'<strong>'+esc(thesis)+'</strong>':'')+guides+'</div>':''}
@@ -1588,7 +1610,7 @@ options('college',students.flatMap(p=>p.colleges));
   const fields=part(p.id==='shreya-goel'?'MPhil':p.type,date(p))+part(p.supervisors.length>1?'Supervisors':'Supervisor',names(p.supervisors));
   return `<article class="fr-row mp-card" data-profile="${esc(p.id)}">
    <div class="fr-heading">${portrait(p)}<div class="fr-who"><h3><button type="button" class="mp-toggle" aria-controls="mp-profile" aria-expanded="false">${esc(p.name)}</button></h3>${p.area?'<p>'+esc(p.area)+'</p>':''}</div><span class="fr-arrow" aria-hidden="true">+</span></div>
-   ${p.current?'<p class="fr-degree fr-organisation mp-current"><span>Current affiliation</span>'+(p.role?'<strong class="role">'+esc(p.role)+'</strong>':'')+'<b class="organisation">'+esc(p.current)+'</b>'+placeLine(p)+'</p>':''}
+   ${p.current?'<p class="fr-degree fr-organisation mp-current"><span>Position and affiliation</span>'+(p.role?'<strong class="role">'+esc(p.role)+'</strong>':'')+'<b class="organisation">'+esc(p.current)+'</b>'+placeLine(p)+'</p>':''}
    ${!p.current&&p.org?'<p class="fr-degree"><span>Career</span>'+esc(p.org)+'</p>':''}
    ${p.doctorate?'<p class="fr-degree mp-phd"><span>PhD</span>'+esc(p.doctorate)+'</p>':''}
    ${p.title?'<p class="fr-degree"><span>MPhil dissertation</span><strong>'+esc(p.title)+'</strong></p>':''}
