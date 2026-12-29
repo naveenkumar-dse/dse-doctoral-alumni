@@ -1,0 +1,214 @@
+name: DSE directory updates
+run-name: DSE directory · ${{ github.event_name == 'schedule' && 'scheduled check' || inputs.mode }}
+on:
+  schedule:
+    # 04:30 UTC is 10:00 IST. Only due dates pass the 30-day gate.
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check only or publish independently confirmed updates
+        type: choice
+        options:
+          - check
+          - apply
+        required: true
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dse-affiliations
+  cancel-in-progress: false
+
+jobs:
+  calendar:
+    if: github.repository == 'naveenkumar-dse/dse-doctoral-alumni' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.interval.outputs.due }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/affiliations
+      - id: interval
+        run: python3 -B .github/affiliations/cadence.py due
+
+  audit:
+    needs: calendar
+    if: needs.calendar.outputs.due == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      graduate_digest: ${{ steps.graduates.outputs.digest }}
+      profiles: ${{ steps.scan.outputs.profiles }}
+      with_links: ${{ steps.scan.outputs.with_links }}
+      matches: ${{ steps.scan.outputs.matches }}
+      candidates: ${{ steps.scan.outputs.candidates }}
+      keys: ${{ steps.scan.outputs.keys }}
+      digest: ${{ steps.scan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test the update rules
+        run: python3 -B -m unittest discover -s .github/affiliations
+      - name: Enable text extraction for CV leads
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends poppler-utils || echo "CV text extraction unavailable"
+          fi
+      - name: Check DSE notices and DU convocations
+        id: graduates
+        run: python3 -B .github/affiliations/cohort.py audit
+      - name: Check all three directories
+        id: scan
+        run: python3 -B .github/affiliations/check.py audit
+      - name: Save counts and decisions
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: affiliation-review
+          path: |
+            out/counts.json
+            out/profiles.csv
+            out/quality.csv
+            out/graduates.json
+          retention-days: 30
+          if-no-files-found: error
+
+  confirm:
+    needs: audit
+    if: needs.audit.outputs.keys != '' && needs.audit.outputs.graduate_digest != '' && (needs.audit.outputs.keys != '[]' || needs.audit.outputs.graduate_digest != 'none') && (github.event_name == 'schedule' || inputs.mode == 'apply')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      graduate_proof: ${{ steps.education.outputs.proof }}
+      proof: ${{ steps.verify.outputs.proof }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Recheck notices and degrees on a second runner
+        id: education
+        if: needs.audit.outputs.graduate_digest != 'none'
+        env:
+          GRADUATE_DIGEST: ${{ needs.audit.outputs.graduate_digest }}
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends poppler-utils
+          fi
+          python3 -B .github/affiliations/cohort.py confirm
+      - name: Verify all proposed edits against fresh sources
+        if: needs.audit.outputs.keys != '[]'
+        id: verify
+        env:
+          CANDIDATE_KEYS: ${{ needs.audit.outputs.keys }}
+          EXPECTED_DIGEST: ${{ needs.audit.outputs.digest }}
+        run: python3 -B .github/affiliations/check.py reproduce
+
+  publish:
+    needs: [audit, confirm]
+    if: github.repository == 'naveenkumar-dse/dse-doctoral-alumni' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'apply')
+    permissions:
+      contents: write
+      pages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Rebuild permitted fields offline
+        if: needs.audit.outputs.keys != '[]'
+        env:
+          CANDIDATE_KEYS: ${{ needs.audit.outputs.keys }}
+          EXPECTED_DIGEST: ${{ needs.audit.outputs.digest }}
+          CONFIRMED_PROOF: ${{ needs.confirm.outputs.proof }}
+        run: python3 -B .github/affiliations/check.py prepare
+      - name: Apply confirmed notices and degrees offline
+        if: needs.audit.outputs.graduate_digest != 'none'
+        env:
+          GRADUATE_DIGEST: ${{ needs.audit.outputs.graduate_digest }}
+          GRADUATE_PROOF: ${{ needs.confirm.outputs.graduate_proof }}
+        run: python3 -B .github/affiliations/cohort.py prepare
+      - name: Check the rendered directory script
+        run: |
+          python3 -B - <<'PYTHON'
+          from pathlib import Path
+          import re, subprocess
+          scripts=[s for s in re.findall(r'<script[^>]*>(.*?)</script>',Path('index.html').read_text(),re.S) if 'const data=' in s]
+          if len(scripts)!=1:raise ValueError('Directory script missing')
+          subprocess.run(['node','--check'],input=scripts[0].encode(),check=True)
+          PYTHON
+      - name: Record scheduled audit totals
+        if: github.event_name == 'schedule'
+        env:
+          PROFILES: ${{ needs.audit.outputs.profiles }}
+          WITH_LINKS: ${{ needs.audit.outputs.with_links }}
+          MATCHES: ${{ needs.audit.outputs.matches }}
+          CANDIDATES: ${{ needs.audit.outputs.candidates }}
+        run: python3 -B .github/affiliations/cadence.py record
+      - name: Publish only if main is unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            git add -- .github/affiliations/last-check.json
+          fi
+          git add -- index.html .github/affiliations/changes.jsonl
+          git diff --cached --check
+          git commit -m "Update verified DSE directory records"
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin HEAD:main
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+      - name: Check the deployed directory
+        run: |
+          set -euo pipefail
+          url="https://naveenkumar-dse.github.io/dse-doctoral-alumni/?revision=$(git rev-parse HEAD)"
+          for attempt in {1..25}; do
+            if curl --fail --silent --max-time 12 "$url" | cmp -s - index.html; then
+              echo "The public directory matches the verified commit."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The change is on main. Check the Pages build and public directory."
+          exit 1
+
+  receipt:
+    needs: audit
+    if: github.event_name == 'schedule' && needs.audit.outputs.keys == '[]' && needs.audit.outputs.graduate_digest == 'none'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Record scheduled audit totals
+        if: github.event_name == 'schedule'
+        env:
+          PROFILES: ${{ needs.audit.outputs.profiles }}
+          WITH_LINKS: ${{ needs.audit.outputs.with_links }}
+          MATCHES: ${{ needs.audit.outputs.matches }}
+          CANDIDATES: ${{ needs.audit.outputs.candidates }}
+        run: python3 -B .github/affiliations/cadence.py record
+      - name: Save the audit date and totals without editing the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- .github/affiliations/last-check.json
+          git diff --cached --check
+          git commit -m "Record the scheduled DSE directory check"
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin HEAD:main

@@ -1,0 +1,170 @@
+"""Run from the repository root. Only the offline prepare command can edit the directory."""
+import argparse
+import base64
+import csv
+import hashlib
+import json
+import os
+import re
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from directory import Directory, GROUPS, ORG, identity, employer, title, protected
+from evidence import ROLES, professional
+from policy import decide, pair, publishable, LIMIT, COMMON, ALLOWED
+from scan import collect, inputs
+import quality
+
+SITE=Path('index.html')
+REPORT=Path('out')
+LOG=Path('.github/affiliations/changes.jsonl')
+PROOF_FIELDS=('kind','seed','url','org','role','mail','workplace','permanent')
+
+def require(value,reason):
+    if not value:raise ValueError(reason)
+
+def compact(value):
+    return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False)
+
+def fingerprint(directory,changes):
+    return hashlib.sha256((directory.html+'\n'+compact(changes)).encode()).hexdigest()
+
+def outputs(**values):
+    if os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+            for k,v in values.items():
+                require('\n' not in v and '\r' not in v,'Unsafe job output')
+                f.write(k+'='+v+'\n')
+
+def safe_cell(value):
+    # Keep formulas out of spreadsheet applications.
+    s=' '.join(str(value).split())
+    return "'"+s if s.startswith(('=','+','-','@')) else s
+
+def report(directory,facts,counts,rosters,decisions,changes):
+    require(set(facts)==set(directory.people)==set(decisions),'Incomplete audit')
+    REPORT.mkdir(exist_ok=True)
+    levels=Counter(decisions.values())
+    total=len(facts)
+    available=sum(any(r['status'] in ('identified','cv_match') for r in rows) for rows in facts.values())
+    with (REPORT/'profiles.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        w=csv.writer(f)
+        w.writerow(['Directory ID','Name','Published institution','Published role','Decision',
+                    'Links considered','Name matches on HTML','CV name matches','Source results','Candidate fields'])
+        for key,p in directory.people.items():
+            rows=facts[key]
+            metrics=Counter(r['status'] for r in rows)
+            w.writerow(map(safe_cell,[key,p['name'],employer(p),title(p),decisions[key],len(rows),
+                metrics['identified'],metrics['cv_match'],', '.join(k+' '+str(v) for k,v in sorted(metrics.items())),
+                ', '.join(sorted(changes.get(key,{}).get('fields',{})))]))
+    flagged=quality.audit(directory,REPORT)
+    stats={'review_flags_on_records':flagged,'profiles':total,'sections':dict(Counter(k.split(':')[0] for k in facts)),
+           'with_links':sum(bool(v) for v in facts.values()),'name_matches_including_cvs':available,
+           'protected':sum(protected(p) for p in directory.people.values()),
+           'decisions':dict(levels),'candidate_records':len(changes),'unique_urls':sum(counts.values()),
+           'url_results':dict(counts),'readable_rosters':rosters}
+    (REPORT/'counts.json').write_text(json.dumps(stats,indent=2,sort_keys=True)+'\n')
+    lines=['## DSE directory check','',f'{total} entries across the three directories. '
+           f'{stats["with_links"]} had links to assess. {available} had a matching name on a page or CV.',
+           '',f'{len(changes)} entries qualify for a second check. The audit itself makes no edits.',
+           '', 'A name match alone does not verify an appointment. See profiles.csv for individual results.',
+           '', '| Decision | Records |','|---|---:|']
+    lines.extend(f'| {k} | {v} |' for k,v in levels.most_common())
+    outputs(profiles=str(total),with_links=str(stats['with_links']),
+            matches=str(available),candidates=str(len(changes)))
+    print(json.dumps(stats,sort_keys=True))
+    if os.getenv('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(lines)+'\n')
+
+def group_keys(directory,changed):
+    return sorted({key for k in changed for key in directory.groups[identity(directory.people[k])]})
+
+def audit(directory):
+    facts,counts,rosters=collect(directory,directory.people)
+    decisions,changes=decide(directory,facts)
+    report(directory,facts,counts,rosters,decisions,changes)
+    outputs(keys=compact(group_keys(directory,changes)),digest=fingerprint(directory,changes))
+
+def selected(directory):
+    keys=json.loads(os.environ['CANDIDATE_KEYS'])
+    require(isinstance(keys,list) and 0<len(keys)<=LIMIT*len(GROUPS)
+            and all(k in directory.people for k in keys) and keys==group_keys(directory,keys),
+            'Invalid candidate set')
+    return keys
+
+def verify(directory,keys,changes):
+    require(changes and len(changes)<=LIMIT and group_keys(directory,changes)==keys
+            and fingerprint(directory,changes)==os.environ['EXPECTED_DIGEST'],
+            'Evidence or source data changed. No update is permitted.')
+
+def reproduce(directory):
+    # A second read-only runner must independently arrive at the same edits.
+    keys=selected(directory)
+    os.environ['DSE_REPLAY']='1'
+    facts,_,_=collect(directory,keys,replay=True)
+    _,changes=decide(directory,facts)
+    verify(directory,keys,changes)
+    proof={}
+    for k,rows in facts.items():
+        _,both=pair(directory.people[k],rows)
+        require(both,'Missing evidence for linked record')
+        proof[k]=[{f:r[f] for f in PROOF_FIELDS} for r in both]
+    outputs(proof=base64.b64encode(compact(proof).encode()).decode())
+    print('A separate read confirmed the proposed edits.')
+
+def verified_proof(directory,keys,proof):
+    # Treat even output from another workflow job as untrusted. Rebuild fields locally.
+    require(isinstance(proof,dict) and sorted(proof)==keys,'Unexpected proof set')
+    source_map=inputs(directory,keys)
+    facts={}
+    for key,rows in proof.items():
+        require(isinstance(rows,list) and len(rows)==2,'Expected two publishers')
+        facts[key]=[]
+        for row,kind in zip(rows,('personal','official')):
+            require(set(row)==set(PROOF_FIELDS) and row['kind']==kind and row['org'] in ORG
+                    and row['role'] in ROLES and isinstance(row['workplace'],bool)
+                    and isinstance(row['permanent'],bool) and publishable(row['url'])
+                    and publishable(row['seed']) and isinstance(row['mail'],str)
+                    and (not row['mail'] or professional(row['mail'],row['org'],directory.people[key]['name'])),
+                    'Invalid evidence')
+            facts[key].append(dict(row,status='identified',concern=False,
+                anchor=source_map[key].get(row['seed'])==kind,mentions=[],current_mention=False))
+    _,changes=decide(directory,facts)
+    verify(directory,keys,changes)
+    return changes
+
+def render(directory,changes,today):
+    require(0<len(changes)<=LIMIT,'Unexpected batch size')
+    for key,change in changes.items():
+        fields=change['fields']
+        require(fields and set(fields)<=COMMON|ALLOWED[key.split(':')[0]],'Unexpected fields')
+        directory.people[key].update(fields)
+    date_label=today.isoformat()+'">'+str(today.day)+today.strftime(' %B %Y')
+    html,n=re.subn(r'Last updated <time datetime="\d{4}-\d\d-\d\d">[^<]+</time>',
+                   'Last updated <time datetime="'+date_label+'</time>',directory.render())
+    require(n==1,'Unrecognised last updated label')
+    again=Directory(html)
+    require(again.people==directory.people and again.render()==html,'Data round trip failed')
+    return html
+
+def prepare(directory):
+    keys=selected(directory)
+    raw=os.environ['CONFIRMED_PROOF']
+    require(len(raw)<=100000,'Oversized proof')
+    changes=verified_proof(directory,keys,json.loads(base64.b64decode(raw,validate=True)))
+    today=datetime.now(ZoneInfo('Asia/Kolkata')).date()
+    html=render(directory,changes,today)
+    summary={'date':today.isoformat(),'run':int(os.environ['GITHUB_RUN_ID']),
+             'records':{k:{'fields':sorted(c['fields']),'sources':c['proof']} for k,c in changes.items()}}
+    with LOG.open('a',encoding='utf-8') as f:f.write(compact(summary)+'\n')
+    SITE.write_text(html,encoding='utf-8')
+    print('Prepared',len(changes),'profile updates.')
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode',choices=['audit','reproduce','prepare'])
+    args=parser.parse_args()
+    directory=Directory(SITE.read_text(encoding='utf-8'))
+    require(directory.render()==directory.html,'Directory format changed')
+    {'audit':audit,'reproduce':reproduce,'prepare':prepare}[args.mode](directory)

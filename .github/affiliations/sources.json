@@ -1,0 +1,129 @@
+{
+  "rosters": [
+    "https://econdse.org/faculty/",
+    "https://www.du.ac.in/index.php?page=department-of-economics",
+    "https://www.ashoka.edu.in/department/department-of-economics/",
+    "https://iegindia.org/faculty/",
+    "https://www.ncaer.org/people/"
+  ],
+  "profiles": {
+    "mphil:anshumaan-tuteja": {
+      "official": [
+        "https://www.ashoka.edu.in/profile/anshumaan-tuteja/"
+      ]
+    },
+    "mphil:aradhna-aggarwal": {
+      "official": [
+        "https://www.ncaer.org/people/aradhna-aggarwal/"
+      ]
+    },
+    "mphil:neelam-jain": {
+      "official": [
+        "https://www.citystgeorges.ac.uk/about/people/academics/neelam-jain"
+      ]
+    },
+    "mphil:puru-gupta": {
+      "official": [
+        "https://www.christs.cam.ac.uk/college/people/fellows/puru-gupta"
+      ]
+    },
+    "mphil:saloni-chopra": {
+      "official": [
+        "https://www.st-andrews.ac.uk/business-school/people/economics/sc496/"
+      ]
+    },
+    "mphil:shantanu-khanna": {
+      "official": [
+        "https://cssh.northeastern.edu/faculty/shantanu-khanna/"
+      ]
+    },
+    "mphil:shreya-goel": {
+      "official": [
+        "https://lsa.umich.edu/econ/people/phd-students/shreya-goel.html"
+      ]
+    },
+    "mphil:yashobanta-parida": {
+      "official": [
+        "https://www.flame.edu.in/faculty/yashobanta-parida"
+      ]
+    },
+    "faculty:amartya-sen": {
+      "official": [
+        "https://www.economics.harvard.edu/people/amartya-sen"
+      ]
+    },
+    "faculty:jagdish-bhagwati": {
+      "official": [
+        "https://www.law.columbia.edu/faculty/jagdish-bhagwati"
+      ]
+    },
+    "faculty:pranab-k-bardhan": {
+      "official": [
+        "https://econ.berkeley.edu/profile/pranab-bardhan"
+      ]
+    },
+    "faculty:kaushik-basu": {
+      "official": [
+        "https://economics.cornell.edu/kaushik-basu"
+      ]
+    },
+    "faculty:v-bhaskar": {
+      "official": [
+        "https://liberalarts.utexas.edu/economics/faculty/vb5537"
+      ]
+    },
+    "faculty:abhijit-banerji": {
+      "official": [
+        "https://hss.iitd.ac.in/faculty/abhijit-banerji"
+      ]
+    },
+    "faculty:ashwini-deshpande": {
+      "official": [
+        "https://www.ashoka.edu.in/profile/ashwini-deshpande/"
+      ]
+    },
+    "faculty:ram-singh": {
+      "official": [
+        "https://people.samarth.edu.in/index.php/profile/user/index/DU/nob"
+      ]
+    },
+    "faculty:deepti-goel": {
+      "official": [
+        "https://www.pitzer.edu/deepti-goel"
+      ]
+    },
+    "faculty:manish-kumar": {
+      "official": [
+        "https://people.samarth.edu.in/index.php/profile/user/index/DU/not"
+      ]
+    },
+    "mphil:mamta-datt": {
+      "lead": [
+        "https://shivaji.du.ac.in/sPanel/uploads/faculty/resume/bbf4de7644846f654225427f04455b11.pdf"
+      ]
+    },
+    "mphil:priya-mathur": {
+      "lead": [
+        "https://blogs.worldbank.org/en/team/p/priya-mathur"
+      ]
+    },
+    "mphil:rashmi-mittal": {
+      "lead": [
+        "https://www.dsc.du.ac.in/wp-content/uploads/2022/06/Economics_RashmiMittal.pdf"
+      ]
+    },
+    "mphil:tatineni-adi-bhavani": {
+      "lead": [
+        "https://iegindia.org/upload/profile_publication/100516_150202adicv.pdf"
+      ]
+    }
+  },
+  "review_only": [
+    "mphil:shama-gamkhar",
+    "mphil:chander-kanta-gupta",
+    "mphil:mamata-swain",
+    "mphil:mamta-datt",
+    "mphil:rashmi-mittal",
+    "mphil:tatineni-adi-bhavani"
+  ]
+}

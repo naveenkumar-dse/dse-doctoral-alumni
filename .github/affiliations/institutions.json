@@ -1,0 +1,840 @@
+{
+  "3ieimpact.org": {
+    "name": "International Initiative for Impact Evaluation",
+    "home": "https://www.3ieimpact.org/",
+    "short": "3ie",
+    "place": "New Delhi, India"
+  },
+  "adb.org": {
+    "name": "Asian Development Bank",
+    "home": "https://www.adb.org/",
+    "short": "ADB",
+    "sector": "International organisation"
+  },
+  "alliance.edu.in": {
+    "name": "Alliance University",
+    "home": "https://www.alliance.edu.in/",
+    "short": "Alliance",
+    "place": "Bengaluru, India",
+    "sector": "Indian academia"
+  },
+  "amity.edu": {
+    "name": "Amity University",
+    "home": "https://www.amity.edu/",
+    "short": "Amity",
+    "sector": "Indian academia"
+  },
+  "anu.edu.au": {
+    "name": "Australian National University",
+    "home": "https://www.anu.edu.au/",
+    "short": "ANU",
+    "place": "Canberra, Australia",
+    "sector": "International academia"
+  },
+  "aryabhattacollege.ac.in": {
+    "name": "Aryabhatta College",
+    "home": "https://aryabhattacollege.ac.in/",
+    "short": "Aryabhatta",
+    "sector": "Indian academia"
+  },
+  "ashoka.edu.in": {
+    "name": "Ashoka University",
+    "home": "https://www.ashoka.edu.in/",
+    "short": "Ashoka",
+    "place": "Sonipat, India",
+    "sector": "Indian academia"
+  },
+  "azimpremjiuniversity.edu.in": {
+    "name": "Azim Premji University",
+    "home": "https://azimpremjiuniversity.edu.in/",
+    "short": "Azim Premji",
+    "sector": "Indian academia"
+  },
+  "bangabasimorning.edu.in": {
+    "name": "Bangabasi Morning College",
+    "home": "https://www.bangabasimorning.edu.in/",
+    "short": "Bangabasi Morning",
+    "place": "Kolkata, India",
+    "sector": "Indian academia"
+  },
+  "bath.ac.uk": {
+    "name": "University of Bath",
+    "home": "https://www.bath.ac.uk/",
+    "short": "Univ. of Bath",
+    "place": "Bath, United Kingdom",
+    "sector": "International academia"
+  },
+  "berkeley.edu": {
+    "name": "University of California, Berkeley",
+    "home": "https://www.berkeley.edu/",
+    "short": "UC Berkeley",
+    "place": "Berkeley, United States",
+    "sector": "International academia"
+  },
+  "cam.ac.uk": {
+    "name": "University of Cambridge",
+    "home": "https://www.cam.ac.uk/",
+    "short": "Univ. of Cambridge",
+    "place": "Cambridge, United Kingdom",
+    "sector": "International academia"
+  },
+  "cds.edu": {
+    "name": "Centre for Development Studies",
+    "home": "https://cds.edu/",
+    "short": "CDS",
+    "place": "Thiruvananthapuram, India",
+    "sector": "Research institution or think tank"
+  },
+  "cess.ac.in": {
+    "name": "Centre for Economic and Social Studies",
+    "home": "https://cess.ac.in/",
+    "short": "CESS",
+    "place": "Hyderabad, India",
+    "sector": "Research institution or think tank"
+  },
+  "christs.cam.ac.uk": {
+    "name": "Christ’s College, University of Cambridge",
+    "home": "https://www.christs.cam.ac.uk/",
+    "short": "Christ’s College",
+    "place": "Cambridge, United Kingdom",
+    "sector": "International academia"
+  },
+  "citystgeorges.ac.uk": {
+    "name": "City St George’s, University of London",
+    "home": "https://www.citystgeorges.ac.uk/",
+    "short": "City St George’s",
+    "place": "London, United Kingdom",
+    "sector": "International academia"
+  },
+  "columbia.edu": {
+    "name": "Columbia University",
+    "home": "https://www.columbia.edu/",
+    "short": "Columbia",
+    "place": "New York, United States",
+    "sector": "International academia"
+  },
+  "cornell.edu": {
+    "name": "Cornell University",
+    "home": "https://www.cornell.edu/",
+    "short": "Cornell",
+    "place": "Ithaca, United States",
+    "sector": "International academia"
+  },
+  "cprindia.org": {
+    "name": "Centre for Policy Research",
+    "home": "https://cprindia.org/",
+    "short": "CPR",
+    "place": "New Delhi, India"
+  },
+  "csdindia.org": {
+    "name": "Council for Social Development",
+    "home": "https://csdindia.org/",
+    "short": "CSD",
+    "place": "New Delhi, India",
+    "sector": "Research institution or think tank"
+  },
+  "csep.org": {
+    "name": "Centre for Social and Economic Progress",
+    "home": "https://csep.org/",
+    "short": "CSEP",
+    "place": "New Delhi, India"
+  },
+  "cstep.in": {
+    "name": "Centre for Study of Science, Technology and Policy (CSTEP)",
+    "home": "https://cstep.in/",
+    "short": "CSTEP",
+    "place": "Bengaluru, India",
+    "sector": "Research institution or think tank"
+  },
+  "cvs.du.ac.in": {
+    "name": "College of Vocational Studies",
+    "home": "https://cvs.du.ac.in/",
+    "short": "CVS",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "dbe-du.org": {
+    "name": "University of Delhi",
+    "home": "https://www.dbe-du.org/",
+    "short": "DU",
+    "place": "New Delhi, India",
+    "sector": "Indian academia"
+  },
+  "dcac.du.ac.in": {
+    "name": "Delhi College of Arts and Commerce",
+    "home": "https://dcac.du.ac.in/home/department/Department-of-Economics",
+    "short": "DCAC",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "dea.gov.in": {
+    "name": "Department of Economic Affairs, Ministry of Finance",
+    "home": "https://dea.gov.in/",
+    "short": "DEA",
+    "aliases": [
+      "Department of Economic Affairs, Ministry of Finance, Government of India"
+    ],
+    "place": "New Delhi, India",
+    "sector": "Government or regulator"
+  },
+  "deloitte.com": {
+    "name": "Deloitte",
+    "home": "https://www.deloitte.com/",
+    "short": "Deloitte"
+  },
+  "dr.du.ac.in": {
+    "name": "Daulat Ram College",
+    "home": "https://www.dr.du.ac.in/",
+    "short": "Daulat Ram",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "dsc.du.ac.in": {
+    "name": "Dyal Singh College",
+    "home": "https://www.dsc.du.ac.in/",
+    "short": "Dyal Singh",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "dsce.du.ac.in": {
+    "name": "Dyal Singh Evening College",
+    "home": "https://www.dsce.du.ac.in/",
+    "short": "Dyal Singh Evening",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "dse.du.ac.in": {
+    "name": "Delhi School of Economics",
+    "home": "https://dse.du.ac.in/",
+    "short": "DSE",
+    "place": "Delhi, India",
+    "sector": "Indian academia",
+    "hosts": [
+      "econdse.org"
+    ],
+    "email_domains": [
+      "econdse.org"
+    ]
+  },
+  "dtu.ac.in": {
+    "name": "Delhi Technological University",
+    "home": "https://dtu.ac.in/",
+    "short": "DTU",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "eacpm.gov.in": {
+    "name": "Economic Advisory Council to the Prime Minister",
+    "home": "https://eacpm.gov.in/",
+    "short": "EAC-PM",
+    "place": "New Delhi, India",
+    "sector": "Government or regulator"
+  },
+  "ecindia.org": {
+    "name": "Engineering Council of India",
+    "home": "https://ecindia.org/",
+    "short": "ECI",
+    "place": "New Delhi, India",
+    "sector": "Other"
+  },
+  "ey.com": {
+    "name": "Ernst & Young",
+    "home": "https://www.ey.com/",
+    "short": "EY"
+  },
+  "flame.edu.in": {
+    "name": "FLAME University",
+    "home": "https://www.flame.edu.in/",
+    "short": "FLAME",
+    "place": "Pune, India",
+    "sector": "Indian academia"
+  },
+  "gift.res.in": {
+    "name": "Gulati Institute of Finance and Taxation",
+    "home": "https://www.gift.res.in/",
+    "short": "GIFT",
+    "sector": "Research institution or think tank"
+  },
+  "graduateinstitute.ch": {
+    "name": "Geneva Graduate Institute",
+    "home": "https://www.graduateinstitute.ch/",
+    "short": "IHEID",
+    "place": "Geneva, Switzerland"
+  },
+  "hansrajcollege.ac.in": {
+    "name": "Hansraj College",
+    "home": "https://www.hansrajcollege.ac.in/",
+    "short": "Hansraj",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "harvard.edu": {
+    "name": "Harvard University",
+    "home": "https://www.harvard.edu/",
+    "short": "Harvard",
+    "place": "Cambridge, United States",
+    "sector": "International academia"
+  },
+  "hinducollege.ac.in": {
+    "name": "Hindu College",
+    "home": "https://www.hinducollege.ac.in/",
+    "short": "Hindu College",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "home.iitd.ac.in": {
+    "name": "IIT Delhi",
+    "home": "https://home.iitd.ac.in/",
+    "short": "IIT Delhi",
+    "aliases": [
+      "Indian Institute of Technology Delhi"
+    ],
+    "sector": "Indian academia",
+    "hosts": [
+      "iitd.ac.in"
+    ]
+  },
+  "ibo.nyc.gov": {
+    "name": "New York City Independent Budget Office",
+    "home": "https://www.ibo.nyc.gov/",
+    "short": "NYC IBO",
+    "place": "New York, United States"
+  },
+  "icrier.org": {
+    "name": "Indian Council for Research on International Economic Relations",
+    "home": "https://icrier.org/",
+    "short": "ICRIER",
+    "place": "New Delhi, India",
+    "sector": "Research institution or think tank"
+  },
+  "iegindia.org": {
+    "name": "Institute of Economic Growth",
+    "home": "https://iegindia.org/",
+    "short": "IEG",
+    "sector": "Research institution or think tank"
+  },
+  "ifpri.org": {
+    "name": "International Food Policy Research Institute",
+    "home": "https://www.ifpri.org/",
+    "short": "IFPRI"
+  },
+  "igidr.ac.in": {
+    "name": "Indira Gandhi Institute of Development Research",
+    "home": "https://www.igidr.ac.in/",
+    "short": "IGIDR",
+    "place": "Mumbai, India",
+    "sector": "Research institution or think tank"
+  },
+  "ihdindia.org": {
+    "name": "Institute for Human Development",
+    "home": "https://www.ihdindia.org/",
+    "short": "IHD",
+    "place": "New Delhi, India"
+  },
+  "iiitd.ac.in": {
+    "name": "Indraprastha Institute of Information Technology Delhi",
+    "home": "https://www.iiitd.ac.in/",
+    "short": "IIIT Delhi",
+    "place": "New Delhi, India"
+  },
+  "iimkashipur.ac.in": {
+    "name": "Indian Institute of Management Kashipur",
+    "home": "https://www.iimkashipur.ac.in/",
+    "short": "IIM Kashipur",
+    "place": "Kashipur, India"
+  },
+  "iiml.ac.in": {
+    "name": "IIM Lucknow",
+    "home": "https://www.iiml.ac.in/",
+    "short": "IIM Lucknow",
+    "place": "Lucknow, India",
+    "sector": "Indian academia"
+  },
+  "iiserb.ac.in": {
+    "name": "Indian Institute of Science Education and Research Bhopal",
+    "home": "https://www.iiserb.ac.in/",
+    "short": "IISER Bhopal",
+    "place": "Bhopal, India"
+  },
+  "iitb.ac.in": {
+    "name": "IIT Bombay",
+    "home": "https://www.iitb.ac.in/",
+    "short": "IIT Bombay",
+    "aliases": [
+      "Indian Institute of Technology Bombay"
+    ],
+    "place": "Mumbai, India",
+    "sector": "Indian academia"
+  },
+  "iitrpr.ac.in": {
+    "name": "IIT Ropar",
+    "home": "https://www.iitrpr.ac.in/",
+    "short": "IIT Ropar",
+    "place": "Rupnagar, India",
+    "sector": "Indian academia"
+  },
+  "inspire2082.org": {
+    "name": "Institute for Policy Studies & Research (INSPIRE)",
+    "home": "https://inspire2082.org/",
+    "short": "INSPIRE",
+    "place": "Lalitpur, Nepal",
+    "sector": "Research institution or think tank"
+  },
+  "ipcollege.ac.in": {
+    "name": "Indraprastha College for Women",
+    "home": "https://www.ipcollege.ac.in/",
+    "short": "IP College",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "irmedindia.org.in": {
+    "name": "Institute for Resource Management and Economic Development",
+    "home": "https://irmedindia.org.in/",
+    "short": "IRMED",
+    "place": "New Delhi, India",
+    "sector": "Research institution or think tank"
+  },
+  "isedonline.org": {
+    "name": "Institute of Small Enterprises and Development",
+    "home": "https://www.isedonline.org/peoples.php",
+    "short": "ISED",
+    "place": "Kochi, India",
+    "sector": "Research institution or think tank"
+  },
+  "isid.ac.in": {
+    "name": "Indian Statistical Institute, Delhi",
+    "home": "https://www.isid.ac.in/~planning/",
+    "short": "ISI Delhi",
+    "place": "New Delhi, India"
+  },
+  "isid.org.in": {
+    "name": "Institute for Studies in Industrial Development",
+    "home": "https://isid.org.in/",
+    "short": "ISID",
+    "place": "New Delhi, India",
+    "sector": "Research institution or think tank"
+  },
+  "isine.ac.in": {
+    "name": "Indian Statistical Institute, Tezpur",
+    "home": "https://www.isine.ac.in/",
+    "short": "ISI Tezpur",
+    "place": "Tezpur, India"
+  },
+  "jdm.du.ac.in": {
+    "name": "Janki Devi Memorial College",
+    "home": "https://jdm.du.ac.in/",
+    "short": "JDMC",
+    "sector": "Indian academia"
+  },
+  "jgu.edu.in": {
+    "name": "O.P. Jindal Global University",
+    "home": "https://jgu.edu.in/",
+    "short": "JGU",
+    "sector": "Indian academia"
+  },
+  "jnu.ac.in": {
+    "name": "Jawaharlal Nehru University",
+    "home": "https://www.jnu.ac.in/",
+    "short": "JNU",
+    "place": "New Delhi, India",
+    "sector": "Indian academia"
+  },
+  "journals.sagepub.com": {
+    "name": "The Indian Economic Journal",
+    "home": "https://journals.sagepub.com/home/iej",
+    "short": "Indian Econ. Journal"
+  },
+  "kalindicollege.in": {
+    "name": "Kalindi College",
+    "home": "https://www.kalindicollege.in/",
+    "short": "Kalindi College",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "kidderporecollege.in": {
+    "name": "Kidderpore College",
+    "home": "https://kidderporecollege.in/",
+    "short": "Kidderpore College",
+    "place": "Kolkata, India",
+    "sector": "Indian academia"
+  },
+  "kmc.du.ac.in": {
+    "name": "Kirori Mal College",
+    "home": "https://kmc.du.ac.in/",
+    "short": "Kirori Mal",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "lakshmibaicollege.in": {
+    "name": "Lakshmibai College",
+    "home": "https://lakshmibaicollege.in/",
+    "short": "Lakshmibai",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "le.ac.uk": {
+    "name": "University of Leicester",
+    "home": "https://le.ac.uk/school-of-business/economics",
+    "short": "Univ. of Leicester",
+    "place": "Leicester, United Kingdom",
+    "sector": "International academia"
+  },
+  "mahindrauniversity.edu.in": {
+    "name": "Mahindra University",
+    "home": "https://www.mahindrauniversity.edu.in/",
+    "short": "Mahindra",
+    "place": "Hyderabad, India",
+    "sector": "Indian academia"
+  },
+  "maitreyi.ac.in": {
+    "name": "Maitreyi College",
+    "home": "https://www.maitreyi.ac.in/",
+    "short": "Maitreyi",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "manchester.ac.uk": {
+    "name": "University of Manchester",
+    "home": "https://www.manchester.ac.uk/",
+    "short": "Univ. of Manchester",
+    "place": "Manchester, United Kingdom",
+    "sector": "International academia"
+  },
+  "mirandahouse.ac.in": {
+    "name": "Miranda House",
+    "home": "https://www.mirandahouse.ac.in/",
+    "short": "Miranda House",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "mospi.gov.in": {
+    "name": "Advisory Committee on National Accounts Statistics",
+    "home": "https://www.mospi.gov.in/",
+    "short": "ACNAS",
+    "sector": "Government or regulator"
+  },
+  "mse.ac.in": {
+    "name": "Madras School of Economics",
+    "home": "https://mse.ac.in/",
+    "short": "MSE",
+    "place": "Chennai, India",
+    "sector": "Indian academia"
+  },
+  "nagaon.assam.gov.in": {
+    "name": "Indian Administrative Service",
+    "home": "https://nagaon.assam.gov.in/",
+    "short": "IAS"
+  },
+  "ncaer.org": {
+    "name": "National Council of Applied Economic Research",
+    "home": "https://www.ncaer.org/",
+    "short": "NCAER",
+    "place": "New Delhi, India"
+  },
+  "ncl.ac.uk": {
+    "name": "Newcastle University",
+    "home": "https://www.ncl.ac.uk/",
+    "short": "Newcastle Univ.",
+    "place": "Newcastle upon Tyne, United Kingdom",
+    "sector": "International academia"
+  },
+  "newyorkfed.org": {
+    "name": "Federal Reserve Bank of New York",
+    "home": "https://www.newyorkfed.org/",
+    "short": "New York Fed",
+    "place": "New York, United States"
+  },
+  "niap.res.in": {
+    "name": "ICAR–National Institute of Agricultural Economics and Policy Research",
+    "home": "https://niap.res.in/",
+    "short": "ICAR–NIAP",
+    "place": "New Delhi, India",
+    "sector": "Research institution or think tank"
+  },
+  "niti.gov.in": {
+    "name": "NITI Aayog",
+    "home": "https://www.niti.gov.in/",
+    "short": "NITI Aayog",
+    "place": "New Delhi, India",
+    "sector": "Government or regulator"
+  },
+  "nomura.com": {
+    "name": "Nomura International",
+    "home": "https://www.nomura.com/",
+    "short": "Nomura",
+    "sector": "Private sector"
+  },
+  "northeastern.edu": {
+    "name": "Northeastern University",
+    "home": "https://www.northeastern.edu/",
+    "short": "Northeastern",
+    "place": "Boston, United States",
+    "sector": "International academia"
+  },
+  "pgdavcollege.in": {
+    "name": "PGDAV College",
+    "home": "https://www.pgdavcollege.in/academics/departments/economics/about",
+    "short": "PGDAV College",
+    "aliases": [
+      "P.G.D.A.V. College"
+    ],
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "pitzer.edu": {
+    "name": "Pitzer College",
+    "home": "https://www.pitzer.edu/",
+    "short": "Pitzer College",
+    "place": "Claremont, United States",
+    "sector": "International academia"
+  },
+  "qmul.ac.uk": {
+    "name": "Queen Mary University of London",
+    "home": "https://www.qmul.ac.uk/",
+    "short": "QMUL",
+    "place": "London, United Kingdom",
+    "sector": "International academia"
+  },
+  "ramjas.du.ac.in": {
+    "name": "Ramjas College",
+    "home": "https://ramjas.du.ac.in/",
+    "short": "Ramjas College",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "rasanomics.com": {
+    "name": "Rasanomics",
+    "home": "https://rasanomics.com/",
+    "short": "Rasanomics"
+  },
+  "rbi.org.in": {
+    "name": "Reserve Bank of India",
+    "home": "https://www.rbi.org.in/",
+    "short": "RBI",
+    "place": "Mumbai, India"
+  },
+  "roehampton.ac.uk": {
+    "name": "University of Roehampton",
+    "home": "https://www.roehampton.ac.uk/",
+    "short": "Univ. of Roehampton",
+    "place": "London, United Kingdom",
+    "sector": "International academia"
+  },
+  "samdu.uz": {
+    "name": "Samarkand State University",
+    "home": "https://www.samdu.uz/en",
+    "short": "SamSU",
+    "place": "Samarkand, Uzbekistan",
+    "sector": "International academia"
+  },
+  "satyawati.du.ac.in": {
+    "name": "Satyawati College",
+    "home": "https://satyawati.du.ac.in/",
+    "short": "Satyawati",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "sau.int": {
+    "name": "South Asian University",
+    "home": "https://sau.int/",
+    "short": "SAU",
+    "place": "New Delhi, India",
+    "sector": "Indian academia"
+  },
+  "sbs.du.ac.in": {
+    "name": "Shaheed Bhagat Singh College",
+    "home": "https://sbs.du.ac.in/",
+    "short": "SBSC",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "sggscc.ac.in": {
+    "name": "Sri Guru Gobind Singh College of Commerce",
+    "home": "https://www.sggscc.ac.in/",
+    "short": "SGGSCC",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "sgtbkhalsadu.ac.in": {
+    "name": "Sri Guru Tegh Bahadur Khalsa College",
+    "home": "https://sgtbkhalsadu.ac.in/",
+    "short": "SGTB Khalsa",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "shivaji.du.ac.in": {
+    "name": "Shivaji College, University of Delhi",
+    "home": "https://shivaji.du.ac.in/",
+    "short": "Shivaji College",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "shyamlale.du.ac.in": {
+    "name": "Shyam Lal College (Evening)",
+    "home": "https://shyamlale.du.ac.in/",
+    "short": "SLC Evening",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "southampton.ac.uk": {
+    "name": "University of Southampton",
+    "home": "https://www.southampton.ac.uk/",
+    "short": "Univ. of Southampton",
+    "place": "Southampton, United Kingdom",
+    "sector": "International academia"
+  },
+  "srcc.edu": {
+    "name": "Shri Ram College of Commerce",
+    "home": "https://www.srcc.edu/",
+    "short": "SRCC",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "ss.du.ac.in": {
+    "name": "Swami Shraddhanand College",
+    "home": "https://www.ss.du.ac.in/",
+    "short": "Swami Shraddhanand",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "sscbs.du.ac.in": {
+    "name": "Shaheed Sukhdev College of Business Studies",
+    "home": "https://sscbs.du.ac.in/",
+    "short": "SSCBS",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "st-andrews.ac.uk": {
+    "name": "University of St Andrews",
+    "home": "https://www.st-andrews.ac.uk/",
+    "short": "Univ. of St Andrews",
+    "place": "St Andrews, United Kingdom",
+    "sector": "International academia"
+  },
+  "stkate.edu": {
+    "name": "St Catherine University",
+    "home": "https://www.stkate.edu/",
+    "short": "St. Catherine",
+    "place": "Saint Paul, United States",
+    "sector": "International academia"
+  },
+  "ststephens.edu": {
+    "name": "St. Stephen’s College",
+    "home": "https://www.ststephens.edu/",
+    "short": "St. Stephen’s",
+    "aliases": [
+      "St Stephen’s College"
+    ],
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "svc.ac.in": {
+    "name": "Sri Venkateswara College",
+    "home": "https://svc.ac.in/",
+    "short": "Sri Venkateswara",
+    "place": "Delhi, India",
+    "sector": "Indian academia"
+  },
+  "sxuk.edu.in": {
+    "name": "St. Xavier’s University, Kolkata",
+    "home": "https://www.sxuk.edu.in/",
+    "short": "St. Xavier’s",
+    "aliases": [
+      "St Xavier’s University, Kolkata"
+    ],
+    "place": "Kolkata, India",
+    "sector": "Indian academia"
+  },
+  "teku.ac.tz": {
+    "name": "Teofilo Kisanji University",
+    "home": "https://www.teku.ac.tz/",
+    "short": "TEKU",
+    "place": "Mbeya, Tanzania",
+    "sector": "International academia"
+  },
+  "terisas.ac.in": {
+    "name": "TERI School of Advanced Studies",
+    "home": "https://www.terisas.ac.in/",
+    "short": "TERI SAS",
+    "place": "New Delhi, India",
+    "sector": "Indian academia"
+  },
+  "ucla.edu": {
+    "name": "University of California, Los Angeles",
+    "home": "https://www.ucla.edu/",
+    "short": "UCLA",
+    "place": "Los Angeles, United States",
+    "sector": "International academia"
+  },
+  "ucr.edu": {
+    "name": "University of California, Riverside",
+    "home": "https://www.ucr.edu/",
+    "short": "UC Riverside",
+    "place": "Riverside, United States",
+    "sector": "International academia"
+  },
+  "umich.edu": {
+    "name": "University of Michigan, Ann Arbor",
+    "home": "https://umich.edu/",
+    "short": "U-M",
+    "sector": "International academia"
+  },
+  "uml.edu": {
+    "name": "University of Massachusetts Lowell",
+    "home": "https://www.uml.edu/",
+    "short": "UMass Lowell",
+    "place": "Lowell, United States",
+    "sector": "International academia"
+  },
+  "un.org": {
+    "name": "United Nations Department of Economic and Social Affairs",
+    "home": "https://www.un.org/en/desa",
+    "short": "UN DESA",
+    "sector": "International organisation"
+  },
+  "urbanutilities.com.au": {
+    "name": "Urban Utilities",
+    "home": "https://www.urbanutilities.com.au/",
+    "short": "Urban Utilities",
+    "place": "Brisbane, Australia"
+  },
+  "utexas.edu": {
+    "name": "University of Texas at Austin",
+    "home": "https://www.utexas.edu/",
+    "short": "UT Austin",
+    "place": "Austin, United States",
+    "sector": "International academia"
+  },
+  "utoronto.ca": {
+    "name": "University of Toronto",
+    "home": "https://www.utoronto.ca/",
+    "short": "U of T",
+    "sector": "International academia"
+  },
+  "uwsbkolkata.com": {
+    "name": "IQ City United World School of Business, Kolkata",
+    "home": "https://uwsbkolkata.com/",
+    "short": "UWSB Kolkata",
+    "place": "Kolkata, India"
+  },
+  "worldbank.org": {
+    "name": "World Bank Group",
+    "home": "https://www.worldbank.org/",
+    "short": "World Bank",
+    "sector": "International organisation"
+  },
+  "xkdr.org": {
+    "name": "XKDR Forum",
+    "home": "https://www.xkdr.org/",
+    "short": "XKDR Forum",
+    "place": "Mumbai, India",
+    "sector": "Research institution or think tank"
+  },
+  "zhdce.ac.in": {
+    "name": "Zakir Husain Delhi College (Evening)",
+    "home": "https://zhdce.ac.in/",
+    "short": "ZHDC Evening",
+    "place": "New Delhi, India",
+    "sector": "Indian academia"
+  }
+}
