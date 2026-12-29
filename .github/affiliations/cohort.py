@@ -124,8 +124,8 @@ def select(d,notices,awards,today):
         reasons[reason]+=1
         if approved:plan.append([n,a])
     if len(plan)>5:
-        reasons['batch held']=len(plan)
-        plan=[]
+        reasons['deferred until next check']=len(plan)-5
+        plan=sorted(plan,key=lambda item:(item[1] is None,item[0]['date']))[:5]
     return plan,dict(reasons)
 
 def prepare(html,plan,today):
@@ -187,7 +187,9 @@ def run(mode):
         proof=os.environ['GRADUATE_PROOF']
         require(len(proof)<=60000,'Oversized notice data')
         plan=json.loads(base64.b64decode(proof,validate=True))
-        require(digest(plan)==os.environ['GRADUATE_DIGEST'],'Evidence differs')
+        expected=json.loads(os.environ['GRADUATE_DIGEST'])
+        require(len(set(map(digest,plan)))==len(plan) and all(digest(item) in expected for item in plan),
+                'Evidence differs')
         result=prepare(html,plan,today_ist())
         log={'date':today_ist().isoformat(),'run':int(os.environ['GITHUB_RUN_ID']),
              'education':[{'kind':'award' if a else 'notice','dse':n['dse_url'],
@@ -197,13 +199,16 @@ def run(mode):
         return
     plan,stats=discover(html)
     if mode=='confirm':
-        require(plan and digest(plan)==os.environ['GRADUATE_DIGEST'],'Notice or award changed')
-        outputs(proof=base64.b64encode(compact(plan).encode()).decode())
+        expected=json.loads(os.environ['GRADUATE_DIGEST'])
+        plan=[item for item in plan if digest(item) in expected]
+        if len(plan)<len(expected):
+            print('::warning::One or more education entries need another review.')
+        outputs(proof=base64.b64encode(compact(plan).encode()).decode() if plan else 'none')
     elif mode=='audit':
         REPORT.mkdir(exist_ok=True)
         (REPORT/'graduates.json').write_text(json.dumps(stats,indent=2)+'\n')
         print(compact({k:v for k,v in stats.items() if k!='faculty'}))
-        outputs(digest=digest(plan) if plan else 'none')
+        outputs(digest=compact(list(map(digest,plan))) if plan else 'none')
     else:raise ValueError('Unknown command')
 
 if __name__=='__main__':run(sys.argv[1])

@@ -91,6 +91,7 @@ jobs:
             out/counts.json
             out/profiles.csv
             out/quality.csv
+            out/review.csv
             out/safety.json
             out/graduates.json
           retention-days: 30
@@ -128,7 +129,10 @@ jobs:
 
   publish:
     needs: [audit, confirm]
-    if: vars.DSE_PAUSE == '' && github.repository == 'naveenkumar-dse/dse-doctoral-alumni' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'apply')
+    if: >-
+      (needs.confirm.outputs.proof != '' && needs.confirm.outputs.proof != 'none' ||
+       needs.confirm.outputs.graduate_proof != '' && needs.confirm.outputs.graduate_proof != 'none') &&
+      vars.DSE_PAUSE == '' && github.repository == 'naveenkumar-dse/dse-doctoral-alumni' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'apply')
     permissions:
       contents: write
       pages: write
@@ -139,14 +143,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Rebuild permitted fields offline
-        if: needs.audit.outputs.keys != '[]'
+        if: needs.audit.outputs.keys != '[]' && needs.confirm.outputs.proof != 'none'
         env:
           CANDIDATE_KEYS: ${{ needs.audit.outputs.keys }}
           EXPECTED_DIGEST: ${{ needs.audit.outputs.digest }}
           CONFIRMED_PROOF: ${{ needs.confirm.outputs.proof }}
         run: python3 -B .github/affiliations/check.py prepare
       - name: Apply confirmed notices and degrees offline
-        if: needs.audit.outputs.graduate_digest != 'none'
+        if: needs.audit.outputs.graduate_digest != 'none' && needs.confirm.outputs.graduate_proof != 'none'
         env:
           GRADUATE_DIGEST: ${{ needs.audit.outputs.graduate_digest }}
           GRADUATE_PROOF: ${{ needs.confirm.outputs.graduate_proof }}
@@ -201,8 +205,13 @@ jobs:
           exit 1
 
   receipt:
-    needs: audit
-    if: vars.DSE_PAUSE == '' && github.event_name == 'schedule' && needs.audit.outputs.keys == '[]' && needs.audit.outputs.graduate_digest == 'none'
+    needs: [audit, confirm]
+    if: >-
+      vars.DSE_PAUSE == '' && !cancelled() && github.event_name == 'schedule' &&
+      needs.audit.result == 'success' &&
+      (needs.audit.outputs.keys == '[]' || needs.confirm.outputs.proof == 'none') &&
+      (needs.audit.outputs.graduate_digest == 'none' || needs.confirm.outputs.graduate_proof == 'none') &&
+      (needs.confirm.result == 'skipped' || needs.confirm.result == 'success')
     permissions:
       contents: write
     runs-on: ubuntu-24.04

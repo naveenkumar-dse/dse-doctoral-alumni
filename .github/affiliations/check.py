@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from directory import Directory, GROUPS, ORG, identity, employer, title, protected
+from directory import Directory, GROUPS, ORG, EXTRA, identity, employer, title, protected, norm
 from evidence import ROLES, professional
 from policy import decide, pair, publishable, LIMIT, COMMON, ALLOWED
 from scan import collect, inputs
@@ -42,6 +42,36 @@ def safe_cell(value):
     s=' '.join(str(value).split())
     return "'"+s if s.startswith(('=','+','-','@')) else s
 
+def write_queue(directory,facts,decisions):
+    # A named page can raise a concern even when it cannot authorise an edit.
+    leads=[]
+    priority=set(EXTRA.get('priority_review',[]))
+    for key,p in directory.people.items():
+        fields=set()
+        for row in facts[key]:
+            if row['kind'] not in ('personal','official'):continue
+            if row['status'] in ('http_404','http_410','domain_change','name_unconfirmed'):
+                fields.add('profile destination')
+            if row['status']!='identified':continue
+            org=row.get('org')
+            if org in ORG:
+                if norm(employer(p)) not in {norm(x) for x in [ORG[org]['name']]+ORG[org].get('aliases',[])}:
+                    fields.add('institution')
+                if norm(row['role'])!=norm(title(p)):fields.add('position')
+            if row.get('mail') and row['mail']!=p.get('email','').lower():fields.add('work email')
+            if row.get('concern'):fields.add('multiple or historical roles')
+        if decisions[key]=='cross-directory review':fields.add('linked profiles')
+        if decisions[key].startswith('verified but deferred'):fields.add('next batch')
+        if key in priority:fields.add('editor request')
+        if fields and decisions[key] not in ('verified change','two sources match'):
+            rank=0 if key in priority else 1 if fields-{'profile destination'} else 2
+            leads.append([rank,key,', '.join(sorted(fields)),decisions[key]])
+    with (REPORT/'review.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        w=csv.writer(f)
+        w.writerow(['Priority','Directory ID','Check these fields','Reason held'])
+        for r in sorted(leads):w.writerow(map(safe_cell,r))
+    return len(leads)
+
 def report(directory,facts,counts,rosters,decisions,changes):
     require(set(facts)==set(directory.people)==set(decisions),'Incomplete audit')
     REPORT.mkdir(exist_ok=True)
@@ -58,8 +88,9 @@ def report(directory,facts,counts,rosters,decisions,changes):
             w.writerow(map(safe_cell,[key,p['name'],employer(p),title(p),decisions[key],len(rows),
                 metrics['identified'],metrics['cv_match'],', '.join(k+' '+str(v) for k,v in sorted(metrics.items())),
                 ', '.join(sorted(changes.get(key,{}).get('fields',{})))]))
+    leads=write_queue(directory,facts,decisions)
     flagged=quality.audit(directory,REPORT)
-    stats={'review_flags_on_records':flagged,'profiles':total,'sections':dict(Counter(k.split(':')[0] for k in facts)),
+    stats={'priority_review':leads,'review_flags_on_records':flagged,'profiles':total,'sections':dict(Counter(k.split(':')[0] for k in facts)),
            'with_links':sum(bool(v) for v in facts.values()),'name_matches_including_cvs':available,
            'protected':sum(protected(p) for p in directory.people.values()),
            'decisions':dict(levels),'candidate_records':len(changes),'unique_urls':sum(counts.values()),
@@ -80,11 +111,26 @@ def report(directory,facts,counts,rosters,decisions,changes):
 def group_keys(directory,changed):
     return sorted({key for k in changed for key in directory.groups[identity(directory.people[k])]})
 
+def approvals(directory,changes):
+    # Bind every linked group to its own first-pass decision.
+    result={}
+    for group in directory.groups.values():
+        batch={k:changes[k] for k in group if k in changes}
+        if batch:
+            result[min(group)]=fingerprint(directory,batch)
+    return result
+
+def unchanged_groups(directory,changes,expected):
+    verified=approvals(directory,changes)
+    return sorted(k for group in directory.groups.values()
+                  if min(group) in verified and verified[min(group)]==expected.get(min(group))
+                  for k in group)
+
 def audit(directory):
     facts,counts,rosters=collect(directory,directory.people)
     decisions,changes=decide(directory,facts)
     report(directory,facts,counts,rosters,decisions,changes)
-    outputs(keys=compact(group_keys(directory,changes)),digest=fingerprint(directory,changes))
+    outputs(keys=compact(group_keys(directory,changes)),digest=compact(approvals(directory,changes)))
 
 def selected(directory):
     keys=json.loads(os.environ['CANDIDATE_KEYS'])
@@ -95,7 +141,7 @@ def selected(directory):
 
 def verify(directory,keys,changes):
     require(changes and len(changes)<=LIMIT and group_keys(directory,changes)==keys
-            and fingerprint(directory,changes)==os.environ['EXPECTED_DIGEST'],
+            and keys==unchanged_groups(directory,changes,json.loads(os.environ['EXPECTED_DIGEST'])),
             'Evidence or source data changed. No update is permitted.')
 
 def reproduce(directory):
@@ -104,9 +150,17 @@ def reproduce(directory):
     os.environ['DSE_REPLAY']='1'
     facts,_,_=collect(directory,keys,replay=True)
     _,changes=decide(directory,facts)
-    verify(directory,keys,changes)
+    confirmed=unchanged_groups(directory,changes,json.loads(os.environ['EXPECTED_DIGEST']))
+    held=sorted(set(keys)-set(confirmed))
+    if held:
+        require(all(re.fullmatch('[a-z0-9:-]+',k) for k in held),'Unexpected identifier')
+        print('::warning::Recheck required for these directory records: '+', '.join(held))
+    if not confirmed:
+        outputs(proof='none')
+        return
     proof={}
-    for k,rows in facts.items():
+    for k in confirmed:
+        rows=facts[k]
         _,both=pair(directory.people[k],rows)
         require(both,'Missing evidence for linked record')
         proof[k]=[{f:r[f] for f in PROOF_FIELDS} for r in both]
@@ -115,7 +169,9 @@ def reproduce(directory):
 
 def verified_proof(directory,keys,proof):
     # Treat even output from another workflow job as untrusted. Rebuild fields locally.
-    require(isinstance(proof,dict) and sorted(proof)==keys,'Unexpected proof set')
+    require(isinstance(proof,dict) and proof and set(proof)<=set(keys),'Unexpected proof set')
+    keys=sorted(proof)
+    require(keys==group_keys(directory,keys),'Incomplete cross-directory update')
     source_map=inputs(directory,keys)
     facts={}
     for key,rows in proof.items():

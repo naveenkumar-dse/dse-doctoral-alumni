@@ -93,6 +93,31 @@ class JobTests(unittest.TestCase):
                 check.render(directory,{KEY:{'fields':{field:'replacement'}}},date.today())
         self.assertEqual(directory.render(),fixture())
 
+    def test_disputed_group_does_not_block_another(self):
+        d=Directory(fixture())
+        original={KEY:{'fields':{'role':'Professor'}},
+                  'mphil:student':{'fields':{'role':'Economist'}}}
+        expected=check.approvals(d,original)
+        self.assertEqual(check.unchanged_groups(d,original,expected),sorted(original))
+        original[KEY]['fields']['role']='Lecturer'
+        self.assertEqual(check.unchanged_groups(d,original,expected),['mphil:student'])
+        del original[KEY]
+        self.assertEqual(check.unchanged_groups(d,original,expected),['mphil:student'])
+
+    def test_credible_lead_is_visible_without_contact_data(self):
+        d=Directory(fixture())
+        facts={k:[] for k in d.people}
+        facts[KEY]=[evidence()[1]]
+        decisions,changes=check.decide(d,facts)
+        self.assertFalse(changes)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(check,'REPORT',Path(tmp)):
+            self.assertEqual(check.write_queue(d,facts,decisions),1)
+            text=(Path(tmp)/'review.csv').read_text()
+            self.assertIn('institution',text)
+            self.assertIn('work email',text)
+            self.assertNotIn(MAIL,text)
+            self.assertNotIn(STAFF,text)
+
     def test_report_cell(self):
         self.assertEqual(check.safe_cell(' =1+1'),"'=1+1")
         self.assertEqual(check.safe_cell(' a\nb '),'a b')

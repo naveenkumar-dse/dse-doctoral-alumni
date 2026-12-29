@@ -176,6 +176,15 @@ def decide(directory,facts):
                 changes.pop(k,None)
                 if k in decisions and not protected(directory.people[k]):decisions[k]='cross-directory review'
     if len(changes)>LIMIT:
-        for k in changes:decisions[k]='batch limit exceeded'
-        changes={}
+        # Reserve all the copies of a person together. Prefer reported corrections.
+        priority=set(EXTRA.get('priority_review',[]))
+        remaining=LIMIT
+        for keys in sorted(directory.groups.values(),key=lambda ks:(priority.isdisjoint(ks),sorted(ks))):
+            batch=[k for k in keys if k in changes]
+            if len(batch)<=remaining:
+                remaining-=len(batch)
+                continue
+            for k in batch:
+                decisions[k]='verified but deferred to the next check'
+                changes.pop(k)
     return decisions,changes

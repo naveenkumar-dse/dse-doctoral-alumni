@@ -128,13 +128,23 @@ class PolicyTests(unittest.TestCase):
                     '<a href="https://127.0.0.1/private">Institutional profile</a>')
         self.assertEqual(source_links(page, PERSONAL, NAME, "personal"), {STAFF: "official"})
 
+    def test_priority_does_not_waive_proof(self):
+        from directory import EXTRA
+        from unittest.mock import patch
+        people={f'phd:synthetic{i}':profile() for i in range(LIMIT+1)}
+        priority=list(people)[-1]
+        with patch.dict(EXTRA,{'priority_review':[priority]}):
+            self.assertIn(priority,simulate(people)[1])
+            people[priority]['retired']=True
+            self.assertNotIn(priority,simulate(people)[1])
+
     def test_batch_and_identity_guards(self):
         for flag in ("deceased", "memorial", "retired"):
             self.assertFalse(simulate({KEY: dict(profile(), **{flag: True})})[1])
         people = {f"phd:synthetic{i}": profile() for i in range(LIMIT + 1)}
         decisions, changed = simulate(people)
-        self.assertFalse(changed)
-        self.assertEqual(set(decisions.values()), {"batch limit exceeded"})
+        self.assertEqual(len(changed),LIMIT)
+        self.assertEqual(list(decisions.values()).count("verified but deferred to the next check"),1)
         keys = list(people)[:2]
         decisions, changed = simulate({k: deepcopy(people[k]) for k in keys},
                                       {"same-name": keys}, linked=False)
