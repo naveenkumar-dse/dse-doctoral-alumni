@@ -573,7 +573,7 @@ body:has(.fr-page,.fr-profile) .foot>span{display:none}
 .fr-person .fr-website:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 @media print{.fr-person .fr-website{color:var(--ink)}}
 /* MPhil:start */
-/* MPhil uses the faculty chronology and its responsive cards. */
+/* MPhil uses the same responsive cards as the faculty directory. */
 .mast nav{gap:clamp(1rem,1.85vw,2.25rem)}
 @media(max-width:1170px){
  .mast{flex-wrap:wrap;justify-content:center}
@@ -586,7 +586,7 @@ body:has(.fr-page,.fr-profile) .foot>span{display:none}
 }
 @media(max-width:425px){.mast nav{gap:0 13px}.mast nav a{font-size:.87rem}}
 .mp .fr-intro img{object-position:center top}
-.mp .fr-controls{grid-template-columns:minmax(200px,1.55fr) .7fr 1fr 1fr auto}
+.mp .fr-controls{grid-template-columns:minmax(200px,1.55fr) 1fr 1fr auto}
 .mp .fr-controls select{width:100%;text-overflow:ellipsis}
 .mp .fr-row{text-align:left;white-space:normal;align-items:stretch;font-weight:400;line-height:1.45;cursor:pointer;width:100%}
 .mp .fr-row .fr-heading{width:100%}
@@ -615,12 +615,13 @@ body:has(.fr-page,.fr-profile) .foot>span{display:none}
 .mp .mp-source ul{margin:9px 0 0;padding-left:18px}
 .mp .mp-close{position:absolute;top:14px;right:14px;font-size:1.6rem;line-height:1;background:var(--light);color:var(--navy);border:none;padding:0;width:40px;height:40px;border-radius:50%}
 @media(max-width:970px){
- .mp .fr-controls{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+ .mp .fr-controls{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
  .mp .fr-controls label{grid-column:1/-1}
  .mp .fr-controls button{grid-column:auto}
 }
 @media(max-width:670px){
  .mp .fr-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .mp .fr-controls button{grid-column:1/-1}
  .mp .fr-controls button:disabled{display:block}
  .mp .fr-controls>*{min-height:44px}
  .mp .fr-post>div:empty{display:none}
@@ -1418,23 +1419,21 @@ function mphilPage(query=''){
  </div>
  <details class="fr-method"><summary>About the programme and records</summary>
  <div><div><h2>The MPhil programme</h2><p>The final intake was in 2021–22. The University of Delhi discontinued the programme from 2022–23. Students already enrolled continued to complete their degrees.</p><p>K. L. Krishna’s account of the department records the start of the programme. The Academic Council proceedings and the University’s annual reports document its final years.</p></div>
- <div><h2>Dates and affiliations</h2><p>Each graduate appears once. Where the award year is unavailable, the card identifies the date recorded for the MPhil, the study period, the dissertation or its supervision. A study period is grouped by its final year.</p><p>The supervisor filter lists DSE faculty. Profiles also credit documented co-supervisors. The college filter includes former and retired teachers.</p></div></div>
+ <div><h2>Dates and affiliations</h2><p>Each graduate appears once. Where the award year is unavailable, the card identifies the date recorded for the MPhil, the study period, the dissertation or its supervision.</p><p>The supervisor filter lists DSE faculty. Profiles also credit documented co-supervisors. The college filter includes former and retired teachers.</p></div></div>
  </details>
  <div class="fr-controls">
  <label>${magnify}<input id="q" type="search" aria-label="Search alumni, dissertations, supervisors or institutions" placeholder="Name, dissertation or institution" autocomplete="off"></label>
- <select id="decade" aria-label="MPhil decade"><option value="">All decades</option></select>
  <select id="sup" aria-label="DSE supervisor"><option value="">All supervisors</option></select>
  <select id="college" aria-label="DU college"><option value="">DU college</option><option value="*">Any DU college</option></select>
  <button id="clear" type="button">Clear filters</button></div>
  <div id="results" class="fr-list"></div>
  <article class="mp-detail" id="mp-profile" aria-labelledby="mp-name" hidden><button class="mp-close" type="button" aria-label="Close profile">×</button><div id="mp-bio"></div></article>
  </div>`;
- const controls=['q','decade','sup','college'].map(el);
+ const controls=['q','sup','college'].map(el);
  const list=el('results'),panel=el('mp-profile'),close=panel.querySelector('button');
  let opener=null;
  const colNames=['Aryabhatta College','Bhagini Nivedita College','College of Vocational Studies','Daulat Ram College','Delhi College of Arts and Commerce','Dyal Singh College','Hansraj College','Hindu College','Indraprastha College for Women','Janki Devi Memorial College','Kalindi College','Kirori Mal College','Lady Shri Ram College for Women','Lakshmibai College','Maitreyi College','Miranda House','P.G.D.A.V. College','Ramjas College','Satyawati College','Shaheed Sukhdev College of Business Studies','Shivaji College','Shri Ram College of Commerce','Shyam Lal College (Evening)','Shyama Prasad Mukherji College','Sri Guru Gobind Singh College of Commerce','Sri Guru Tegh Bahadur Khalsa College','Sri Venkateswara College','St Stephen’s College','Swami Shraddhanand College'];
 for(const p of students){
- p.decade=p.year?String(Math.floor(Number(p.year)/10)*10)+'s':'';
  const orgs=[p.org,...p.history.map(j=>j[1])].map(s=>s.replace('SGTB Khalsa College','Sri Guru Tegh Bahadur Khalsa College').replace('S. P. M. College','Shyama Prasad Mukherji College').replace('Lakshmi Bai College','Lakshmibai College'));
  p.colleges=colNames.filter(c=>orgs.some(s=>norm(s).includes(norm(c))));
  p.search=[p.name,p.title,p.year,p.org,p.area,p.doctorate,p.work,...p.history.map(h=>h.join(' ')),...p.supervisors,...p.supervisors.map(s=>({'B. L. Pandit':'Bansilal Pandit','V. Pandit':'Vishwanath Pandit'}[s]||s)),...p.aliases,...p.colleges].map(norm);
@@ -1444,9 +1443,8 @@ function options(id,list){
 }
 const external=new Set(['Arup Mitra','Indrani Gupta','Urvashi Narain','Deb Kusum Das']);
 options('sup',students.flatMap(p=>p.supervisors).filter(s=>!external.has(s)));
-options('decade',students.map(p=>p.decade));
 options('college',students.flatMap(p=>p.colleges));
- students.sort((a,b)=>(Number(a.year)||Infinity)-(Number(b.year)||Infinity)||a.name.localeCompare(b.name,'en-IN'));
+ students.sort((a,b)=>a.name.localeCompare(b.name,'en-IN'));
  const date=p=>p.id==='shreya-goel'?'2016–19':p.year;
  const names=people=>people.length<3?people.join(' and '):people.slice(0,-1).join(', ')+' and '+people.at(-1);
  function card(p){
@@ -1459,19 +1457,13 @@ options('college',students.flatMap(p=>p.colleges));
  }
  function filter(){
   dismiss(false);
-  const [q,dec,sup,col]=controls.map(c=>c.value.trim());
+  const [q,sup,col]=controls.map(c=>c.value.trim());
   const search=norm(q);
-  const rows=students.filter(p=>(!dec||p.decade===dec)&&(!sup||p.supervisors.includes(sup))&&
+  const rows=students.filter(p=>(!sup||p.supervisors.includes(sup))&&
    (!col||(col==='*'?p.colleges.length:p.colleges.includes(col)))&&(!search||p.search.some(t=>t.includes(search))));
-  const groups=new Map();
-  for(const p of rows){
-   const title=p.decade||'Other graduates';
-   if(!groups.has(title))groups.set(title,[]);
-   groups.get(title).push(p)
-  }
-  list.innerHTML=`<div class="fr-count"><span role="status" aria-live="polite">${rows.length} ${rows.length===1?'graduate':'graduates'}${dec?' · '+esc(dec):''}</span><span>In chronological order</span></div>`+
-   (Array.from(groups,([name,people])=>(dec?'':'<h2>'+esc(name)+'</h2>')+'<div class="fr-grid">'+people.map(card).join('')+'</div>').join('')||'<p class="fr-empty">No matches. Try a surname or clear the filters.</p>');
-  el('clear').disabled=!(q||dec||sup||col);
+  list.innerHTML=`<div class="fr-count"><span role="status" aria-live="polite">${rows.length} ${rows.length===1?'graduate':'graduates'}</span><span>Alphabetical order</span></div>`+
+   (rows.length?'<div class="fr-grid">'+rows.map(card).join('')+'</div>':'<p class="fr-empty">No matches. Try a surname or clear the filters.</p>');
+  el('clear').disabled=!(q||sup||col);
  }
  function place(){
   if(!opener||!list.isConnected)return;
