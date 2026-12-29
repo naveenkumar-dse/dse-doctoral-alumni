@@ -1000,9 +1000,9 @@ const allsectors=[...new Set(data.map(x=>x.sector).filter(Boolean))].sort();
 const allFields=[...new Set(data.map(d=>d.area).filter(Boolean))].sort();
 // Include public policy appointments held after retirement from a previous post.
 const featured=[
- 'r51','h1990-3','r29','r0','r10',
- 'r67','r71','r25','r46','r32',
- 'd16846','r27','r102','r106','d14710',
+ 'r27','r25','r51','h1990-3','r29',
+ 'r0','r10','r67','r71','r46',
+ 'r32','d16846','r102','r106','d14710',
  'r62','d24442','d28267','r73','x1'
 ];
 const featureOrder=new Map(featured.map((id,i)=>[id,i]));
