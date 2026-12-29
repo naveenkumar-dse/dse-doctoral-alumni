@@ -7,7 +7,7 @@ from evidence import Page
 
 
 _RANK = re.compile(r"((?:(?:assistant|associate|senior) )?professor|reader|lecturer)"
-                   r"(?: head of (?:the )?department)?")
+                   r"(?: head of (?:the )?department| (?:former )?director delhi school of economics)?")
 _TEMP = re.compile(r"\b(?:guest|temporary|visiting|adjunct|ad hoc|adhoc|emeritus|honorary|contractual)\b")
 
 

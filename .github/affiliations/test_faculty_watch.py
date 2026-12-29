@@ -37,6 +37,25 @@ class RosterTests(unittest.TestCase):
             self.assertNotIn(word, str(report))
         self.assertEqual(before, self.directory.people)
 
+    def test_administrative_titles_preserve_the_academic_rank(self):
+        self.directory.people["faculty:a"]["rank"]="Senior Professor"
+        self.directory.people["faculty:b"]["rank"]="Senior Professor"
+        html=(entry("Example, Ajay", "Senior Professor (Former Director, Delhi School of Economics)")
+              +entry("Sample, Anita Rani", "Professor (Director, Delhi School of Economics)")
+              +entry("Example Person", "Professor (Head of Department)")
+              +entry("Example Person", "Professor"))
+        report=inspect_roster(self.directory,html)
+        self.assertEqual(report["regular"],3)
+        self.assertEqual(report["role_matches"],["faculty:a","faculty:c"])
+        self.assertEqual(report["role_disagreements"],["faculty:b"])
+        self.assertFalse(report["possible_absences"])
+
+    def test_unrecognised_and_temporary_titles_are_not_accepted(self):
+        for label in ("Former Professor", "Professor (Visiting Director, Delhi School of Economics)",
+                      "Professor (Director, another institution)", "Professor (Honorary)"):
+            report=inspect_roster(self.directory,ROSTER + entry("Example Person",label))
+            self.assertEqual(report["possible_absences"],["faculty:c"])
+
     def test_alias_and_temporary_roles(self):
         html = (ROSTER + entry("Person, E.", "Professor") + entry("Other, A", "Visiting Professor")
                 + entry("Someone, B", "Assistant Professor (Ad hoc)")
