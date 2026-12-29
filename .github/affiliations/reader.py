@@ -242,7 +242,7 @@ def _read(url, end):
 
 
 _DEPARTMENT = re.compile(
-    r"http://econdse\.org/(?:dept-notices/|wp-json/wp/v2/media\?search=viva&per_page=20|"
+    r"http://econdse\.org/(?:dept-notices/|faculty/|wp-json/wp/v2/media\?search=viva&per_page=20|"
     r"wp-content/uploads/(?:[0-9]{4}/[0-9]{2}/)?[a-zA-Z0-9][a-zA-Z0-9_.()-]{0,150}\.[pP][dD][fF])?"
 )
 

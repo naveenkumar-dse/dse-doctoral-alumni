@@ -1,5 +1,6 @@
 """Match an Economics viva with the University's award. Never infer a degree from a notice."""
 import base64
+import calendar
 from collections import Counter
 from datetime import date
 import hashlib
@@ -12,7 +13,8 @@ from check import SITE, REPORT, LOG, compact, outputs, require
 from directory import Directory, identity, json_line, norm
 from department import discover_dse
 from graduate_entry import add_graduate, _collision, _name, _text, _title_key
-from reader import department_url, fetch
+from reader import department_url, fetch, department_fetch
+from faculty_watch import inspect_roster
 from university import discover_du, _link, LANDING
 from evidence import Page
 
@@ -85,7 +87,13 @@ def accept(d,n,a,today):
         return False,'existing or ineligible notice'
     if a:
         if not verify_award(n,a):return False,'award needs review'
-        key,reason=add_graduate(d,dict(a,dse_url=n['dse_url']))
+        for person in d.sections['phd'][1]:
+            ceremony=person.get('batch',{})
+            if ceremony.get('number')==a['number'] and ceremony.get('month'):
+                month=list(calendar.month_name).index(ceremony['month'])
+                if (ceremony['year'],month)<(int(n['date'][:4]),int(n['date'][5:7])):
+                    return False,'convocation predates viva'
+        key,reason=add_graduate(d,dict(a,dse_url=n['dse_url']),explicit_mphil=n['degree']=='mphil')
         return bool(key),reason
     if n['listings']<2 or date.fromisoformat(n['date'])<START:
         return False,'single listing or historical notice'
@@ -132,7 +140,19 @@ def prepare(html,plan,today):
             require(not any(tag(v)[1]==tag(n)[1] or tag(v)[2]==tag(n)[2] for v in old),'Notice conflict')
             old.append(n)
     old.sort(key=lambda v:v['date'],reverse=True)
-    result=show(d.render(),old)
+    result=render_views(d.render(),old,any(a and a['degree']=='mphil' for n,a in plan))
+    return update_date(result,d,old,today)
+
+def render_views(html,old,add_mphil):
+    result=show(html,old)
+    if add_mphil and 'p.awardLinks?.[i]' not in result:
+        # Render only the two official links generated for a verified new award.
+        old_refs="const refs=[...new Set(p.sources)].map(n=>'<li>'+esc(n)+'</li>').join('');"
+        new_refs='''const refs=[...new Set(p.sources)].map((n,i)=>'<li>'+(p.awardLinks?.[i]?'<a href="'+esc(p.awardLinks[i])+'" target="_blank" rel="noopener noreferrer">'+esc(n)+' ↗</a>':esc(n))+'</li>').join('');'''
+        result=replace_once(result,old_refs,new_refs)
+    return result
+
+def update_date(result,d,old,today):
     label='Last updated <time datetime="'+today.isoformat()+'">'+str(today.day)+today.strftime(' %B %Y')+'</time>'
     result,count=re.subn(r'Last updated <time datetime="\d{4}-\d\d-\d\d">[^<]+</time>',label,result)
     require(count==1 and Directory(result).people==d.people and existing(result)==old,'Unexpected render')
@@ -148,10 +168,16 @@ def discover(html):
     notices,first=discover_dse() if trusted else ([],['DSE department link unavailable'])
     awards,second=discover_du()
     d=Directory(html)
+    roster=department_fetch('http://econdse.org/faculty/') if trusted else {}
+    faculty=inspect_roster(d,roster.get('html',''))
     absent=sum(not covered(d,a) for a in awards)
     changes,reasons=select(d,notices,awards,today_ist())
+    # Hold all education writes if either discovery path becomes unavailable.
+    if not trusted or not awards or not notices:
+        reasons['incomplete education sources']=1
+        changes=[]
     if changes:prepare(html,changes,today_ist())
-    stats=dict(dse_notices=len(notices),du_records=len(awards),unmatched_du_records=absent,
+    stats=dict(faculty=faculty,dse_notices=len(notices),du_records=len(awards),unmatched_du_records=absent,
                proposed_updates=len(changes),decisions=reasons,coverage=first+second)
     return changes,stats
 
@@ -176,7 +202,7 @@ def run(mode):
     elif mode=='audit':
         REPORT.mkdir(exist_ok=True)
         (REPORT/'graduates.json').write_text(json.dumps(stats,indent=2)+'\n')
-        print(compact(stats))
+        print(compact({k:v for k,v in stats.items() if k!='faculty'}))
         outputs(digest=digest(plan) if plan else 'none')
     else:raise ValueError('Unknown command')
 

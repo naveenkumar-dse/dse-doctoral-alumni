@@ -1,7 +1,7 @@
 """Insert one independently verified Economics degree into the public directory.
 
 This module validates the directory representation. The calling verifier must
-establish the award and match the graduate, title and supervisor on both records.
+establish the award, match the name and title, and read the advisor from DU.
 """
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
@@ -133,14 +133,13 @@ def _collision(directory, name, slug, thesis):
     return None
 
 
-def add_graduate(directory, candidate):
+def add_graduate(directory, candidate, *, explicit_mphil=False):
     """Return (directory key, 'added') or (None, review reason) without partial edits."""
     if not isinstance(candidate, dict) or not _REQUIRED <= candidate.keys() <= _REQUIRED | {"number"}:
         return None, "unexpected graduate fields"
-    if candidate["degree"] == "mphil":
-        # The MPhil renderer currently displays text labels only, with no evidence links.
-        return None, "MPhil source links need review"
-    if candidate["degree"] != "phd":
+    if candidate["degree"] == "mphil" and not explicit_mphil:
+        return None, "explicit MPhil evidence required"
+    if candidate["degree"] not in ("phd","mphil"):
         return None, "unknown degree"
     name = _name(candidate["name"])
     supervisor = _advisor(directory, _name(candidate["supervisor"]))
@@ -165,6 +164,16 @@ def add_graduate(directory, candidate):
     reason = _collision(directory, name, slug, thesis)
     if reason:
         return None, reason
+    if candidate["degree"] == "mphil":
+        row = dict(id=slug, name=name, title=thesis, supervisors=[supervisor], year=str(batch["year"]),
+                   type="Convocation", area="", org="", work="", history=[], doctorate="", aliases=[],
+                   photo="", sources=["Department of Economics viva notice","University of Delhi convocation"],
+                   awardLinks=[dse,du])
+        key="mphil:"+slug
+        directory.sections["mphil"][1].append(row)
+        directory.people[key]=row
+        directory.groups[identity(row)].append(key)
+        return key, "added"
     row = dict(id="grad-" + slug, slug=slug, name=name, thesis=thesis, supervisor=supervisor,
                decade=batch["year"] // 10 * 10, batch=batch, aliases="", career=[],
                sources=[["Department of Economics, doctoral research", dse, domain(dse)],

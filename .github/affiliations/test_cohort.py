@@ -1,12 +1,13 @@
 """Check that a viva is never counted as a degree and a later award removes the notice."""
 from datetime import date
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 from directory import Directory
 from cohort import existing, select, prepare, notice_valid
 from reader import department_url
 
-DAY=date(2026,12,31)
+DAY=date(2026,10,31)
 NOTICE=dict(degree='phd',name='Anaya Example',thesis='Agricultural credit in a synthetic economy',
             date=DAY.isoformat(),listings=2,dse_url='http://econdse.org/wp-content/uploads/Exam-Example.pdf')
 AWARD=dict(degree='phd',name=NOTICE['name'],thesis=NOTICE['thesis'],supervisor='Ram Singh',batch=2026,
@@ -16,6 +17,14 @@ class CohortTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html=(Path(__file__).resolve().parents[2]/'index.html').read_text()
+
+    def setUp(self):
+        first=patch('cohort.START',date(2026,1,1))
+        first.start()
+        self.addCleanup(first.stop)
+
+    def test_earlier_convocation_cannot_confirm_later_viva(self):
+        self.assertFalse(select(Directory(self.html),[NOTICE],[dict(AWARD,number=102)],DAY)[0])
 
     def test_notice_then_award(self):
         d=Directory(self.html)
@@ -42,6 +51,16 @@ class CohortTests(unittest.TestCase):
             self.assertFalse(department_url(url))
         for delta in [dict(name='<markup>'),dict(thesis='Unsafe </script> value'),dict(date='2026-13-25')]:
             self.assertFalse(notice_valid(dict(NOTICE,**delta),DAY))
+
+    def test_mphil_award_needs_both_sources(self):
+        n=dict(NOTICE,degree='mphil')
+        a=dict(AWARD,degree='mphil')
+        plan,_=select(Directory(self.html),[n],[a],DAY)
+        page=prepare(self.html,plan,DAY)
+        person=Directory(page).people['mphil:anaya-example']
+        self.assertEqual(person['awardLinks'],[n['dse_url'],a['du_url']])
+        self.assertIn('p.awardLinks?.[i]',page)
+        self.assertFalse(select(Directory(self.html),[n],[AWARD],DAY)[0][0][1])
 
     def test_mphil_notice_is_separate(self):
         n=dict(NOTICE,degree='mphil')
