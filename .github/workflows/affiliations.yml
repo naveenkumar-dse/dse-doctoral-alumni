@@ -129,6 +129,27 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Search for further evidence on unmatched entries
+        id: depth
+        # Keep this read-only search independent of the publication decision.
+        continue-on-error: true
+        timeout-minutes: 12
+        run: python3 -B .github/affiliations/profile_depth.py
+      - name: Save disaggregated name coverage
+        if: steps.depth.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        continue-on-error: true
+        with:
+          name: deeper-search
+          path: |
+            out/coverage.json
+            out/deeper-search.csv
+          retention-days: 30
+          if-no-files-found: error
+      - name: Flag an incomplete supplementary search
+        if: steps.depth.outcome == 'failure'
+        run: echo "::warning::Supplementary name search incomplete. The original audit and publication rules are unchanged."
+
   confirm:
     needs: audit
     if: needs.audit.outputs.keys != '' && needs.audit.outputs.graduate_digest != '' && (needs.audit.outputs.keys != '[]' || needs.audit.outputs.graduate_digest != 'none') && (github.event_name == 'schedule' || inputs.mode == 'apply')

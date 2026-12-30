@@ -238,7 +238,11 @@ def _read(url, end, sitemap=False):
         if mime == "application/pdf" and body.startswith(b"%PDF-"):
             if os.getenv("DSE_REPLAY") == "1":
                 raise _Stop("pdf_disabled")
-            pdf_text = _pdf(body, end, 120 if urlsplit(url).hostname=='duls.du.ac.in' else 20)
+            pages = 120 if urlsplit(url).hostname=='duls.du.ac.in' else 20
+            # Only the two public RTL catalogues need a longer page range.
+            if url in ('https://crl.du.ac.in/rtl/THESIS1.pdf','https://crl.du.ac.in/rtl/classtheses.pdf'):
+                pages = 300
+            pdf_text = _pdf(body, end, pages)
         elif (mime in ("text/html", "application/xhtml+xml")
               and headers.get_content_disposition() != "attachment" and b"\x00" not in body):
             html = body.decode(headers.get_content_charset() or "utf-8", "replace")

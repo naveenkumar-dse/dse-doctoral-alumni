@@ -24,14 +24,65 @@ def data(link, raw):
 
 
 class ResearchIndexTests(unittest.TestCase):
-    def search(self, people, listing=LABEL, body=None):
+    def search(self, people, listing=LABEL, body=None, evidence=None):
         def fetch(link):
             if link == INDEX:
                 return data(link, listing)
             self.assertEqual(link, AUTHOR)
             return data(link, body if body is not None else page([HOME]))
         with patch.object(ri, '_LETTERS', (INDEX,)), patch.object(ri, 'fetch', side_effect=fetch):
-            return ri.discover(people)
+            return ri.discover(people, evidence=evidence)
+
+    def test_profile_without_homepage_is_recorded_once_per_entry(self):
+        record = page([]).replace('Affiliation:', 'Workplace:').replace(
+            '<a href="https://other.edu/">https://other.edu/</a>',
+            '<a href="https://example.edu/">Research Centre</a>, Ashoka University, India')
+        people = {'phd': dict(name=NAME, current=True, last='Ashoka University'),
+                  'mphil': dict(name=NAME, current='Other University'),
+                  'faculty': dict(name=NAME, deceased=True)}
+        observations = {}
+        found, counts = self.search(people, body=record, evidence=observations)
+        self.assertFalse(found)
+        self.assertEqual(counts['requests'], 2)
+        self.assertEqual(counts['entries_with_links'], 0)
+        self.assertEqual(counts['entries_with_profiles'], 2)
+        self.assertEqual(counts['entries_with_institution'], 1)
+        self.assertEqual(observations, {'phd':{'RePEc author profile', 'RePEc institution matches'},
+                                        'mphil':{'RePEc author profile'}})
+
+    def test_recorded_initials_do_not_expand_or_trigger_homepage_adoption(self):
+        people = {'a': dict(name='Old Surname', aliases=['EXAMPLE (A. K.)']),
+                  'b': dict(name='A. K. Example'), 'c': dict(name='Anaya Kiran Example'),
+                  'd': dict(name='Old Name', alias='Example, A.K.')}
+        observations = {}
+        found, counts = self.search(people, LABEL.replace('Anaya', 'AK'), page([HOME], 'Example, A. K.'),
+                                    observations)
+        self.assertEqual(observations, {k:{'RePEc author profile'} for k in ('a', 'b', 'd')})
+        self.assertEqual(counts['requests'], 2)
+        self.assertFalse(found)
+        # A normal heading should not promote the link either.
+        self.assertFalse(self.search(people, LABEL.replace('Anaya', 'AK'), page([HOME], 'AK Example'))[0])
+
+    def test_ambiguous_author_and_wrong_heading_are_inconclusive(self):
+        author = {'a':dict(name=NAME)}
+        for listing, body in [(LABEL + LABEL.replace('pex123', 'pex124'), page([HOME])),
+                              (LABEL, page([], 'Another Example')),
+                              (LABEL, page([], 'Anaya K. Example')),
+                              (LABEL, page([]) + '<h1>Details about Other Person</h1>')]:
+            obs = {}
+            _, counts = self.search(author, listing, body, obs)
+            self.assertFalse(obs)
+            self.assertEqual(counts['entries_with_profiles'], 0)
+
+    def test_employer_cannot_come_from_citation_or_partial_institution(self):
+        person = dict(current='Ashoka University')
+        self.assertFalse(ri._workplace(page([]) + '<p>Talk at Ashoka University</p>', person))
+        for value in ['Formerly, Ashoka University', 'Ashoka University Press',
+                      'Other Ashoka University', 'Ashoka University College']:
+            raw = page([]).replace('https://other.edu/', value)
+            self.assertFalse(ri._workplace(raw, person))
+        self.assertFalse(ri._workplace(page([]).replace('https://other.edu/', 'Ashoka University'),
+                                       dict(current=False,last='Ashoka University')))
 
     def test_shared_query_is_local_and_honours_aliases_and_protection(self):
         inputs = {'phd': dict(name=NAME), 'mphil': dict(name='Anaya Changed', aliases=[NAME]),

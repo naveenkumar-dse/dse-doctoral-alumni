@@ -7,6 +7,7 @@ from evidence import Page, source_links, analyse, has_name
 from reader import safe_url, fetch
 import watch
 import search_profiles
+from record_evidence import page_evidence
 from discovery import confirm_profiles
 
 _MAX_REQUESTS=1200
@@ -96,13 +97,14 @@ def collect(directory, keys, replay=False, expand=False):
         watch.compare(facts,directory,urls,rosters,cache)
     candidates={}
     registry={}
+    authors={}
     facts.search_stats={}
     facts.search_results={}
     if expand:
         people={k:directory.people[k] for k in urls if not protected(directory.people[k])}
         baseline=set(cache)
         # Keep supplementary searches out of the minimum primary coverage calculation.
-        candidates=search_profiles.read_candidates(people,urls,cache,load,retried,facts.search_stats,registry)
+        candidates=search_profiles.read_candidates(people,urls,cache,load,retried,facts.search_stats,registry,authors)
     else:
         baseline=set(cache)
     for k,links in urls.items():
@@ -135,6 +137,15 @@ def collect(directory, keys, replay=False, expand=False):
         confirm_profiles(p,rows,cache)
         if expand and not protected(p):
             facts.search_results[k]=search_profiles.investigate(p,candidates.get(k,{}),cache,rows,k,registry.get(k,()))
+            # Additional matches never enter the publication evidence rows.
+            clues=facts.search_results[k]
+            clues.update(authors.get(k,()))
+            if not any(r['status'] in ('identified','cv_match') for r in rows):
+                for u,kind in links.items():
+                    page,result=cache[u]
+                    if (result['status']!='ok' or kind not in ('official','personal','cv','lead')
+                            or domain(u)!=domain(result['url'])):continue
+                    clues.update(page_evidence(p,page,result.get('pdf',False)))
         facts[k]=rows
     facts.search_stats['results']=search_profiles.summary(facts.search_results)
     return facts,Counter(cache[u][1]['status'] for u in baseline),sum(cache[u][1]['status']=='ok' for u in rosters)

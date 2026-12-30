@@ -1,4 +1,4 @@
-"""Find public homepage leads in the RePEc author register. No contact details leave the reader."""
+"""Find author records and homepage leads in RePEc. A profile is not proof of a current job."""
 from collections import defaultdict
 from datetime import date
 from html.parser import HTMLParser
@@ -7,8 +7,8 @@ from string import ascii_uppercase
 from time import monotonic
 from urllib.parse import urlsplit
 
-from directory import belongs, domain, institution, norm, protected, tidy
-from evidence import Page
+from directory import belongs, domain, employer, institution, norm, protected, tidy
+from evidence import ORG_NAMES, Page
 from reader import fetch, safe_url
 
 _ROOT = 'https://econpapers.repec.org'
@@ -18,13 +18,56 @@ _MAX_PROFILES = 100
 _SECONDS = 180
 
 
-def _names(person):
+def _labels(person):
     aliases = person.get('aliases') or person.get('alias') or []
     if isinstance(aliases, str):
         aliases = re.split(r'[·|]', aliases)
-    labels = (norm(x) for x in [person['name'], *aliases] if isinstance(x, str))
+    return [x.strip() for x in [person['name'], *aliases] if isinstance(x, str)]
+
+
+def _names(person):
+    labels = map(norm, _labels(person))
     return {s for s in labels if len(s) <= 90 and re.fullmatch('[a-z ]+', s)
             and len(s.split()) >= 2 and any(len(w) >= 3 for w in s.split())}
+
+
+def _forms(label):
+    """Report only. Reorder explicit catalogue names and group recorded initials."""
+    label = re.sub(r'\s*\((?:RTL|DSE)\)$', '', label.strip())
+    entry = re.fullmatch(r'([A-Z][A-Z -]+)\s*\(([A-Za-z .-]+)\)', label)
+    if entry:
+        label = entry[2] + ' ' + entry[1]
+    elif label.count(',') == 1:
+        surname, given = label.split(',')
+        label = given + ' ' + surname
+    if re.search(r'[(),0-9]', label):
+        return set()
+    full = norm(label)
+    if not re.fullmatch(r'[a-z ]{1,90}', full) or len(full.split()) < 2 or not re.search('[a-z]{3}', full):
+        return set()
+    # Never infer a person's initials or drop a middle name.
+    compact = re.sub(r'\b(?:[a-z] ){2,}(?=[a-z]{2,})',
+                     lambda m: m[0].replace(' ', '') + ' ', full)
+    return {full, compact}
+
+
+def _workplace(raw, person):
+    """Compare full institutional names only in the register's workplace field."""
+    current = norm(employer(person))
+    if not current:
+        return False
+    names = ORG_NAMES.get(institution(person.get('home') or ''), [])
+    expected = set(names) if current in names else {current}
+    expected = {name for name in expected if len(name.split()) > 1}
+    pattern = r'<tr\b[^>]*>\s*<td\b[^>]*>\s*(?:Workplace|Affiliation):\s*</td>\s*<td\b[^>]*>(.*?)</td\s*>'
+    for cell in re.findall(pattern, raw[:48000], re.I | re.S):
+        for line in Page(cell).lines:
+            if re.search(r'\b(?:past|former|previous|until|retired|formerly)\b', line, re.I):
+                continue
+            for part in [line, *re.split('[;,]', line)]:
+                if norm(re.sub(r'\s*\([A-Z]{2,15}\)$', '', part.strip())) in expected:
+                    return True
+    return False
 
 
 class _Index(HTMLParser):
@@ -55,10 +98,10 @@ class _Index(HTMLParser):
             self.href = ''
 
 
-def _homepages(raw, expected):
+def _homepages(raw, expected, page=None):
     # Only accept the labelled homepage cell on the named record. Ignore research
     # citations, department homepages, tracking links and other navigation.
-    page = Page(raw)
+    page = page or Page(raw)
     if not any(h.startswith('Details about ') and norm(h[14:]) in expected for h in page.heads[:4]):
         return []
     matches = []
@@ -85,14 +128,16 @@ def _homepages(raw, expected):
     return matches
 
 
-def discover(people):
+def discover(people, evidence=None):
     """Compare names locally, with one shared request per index and matched author page."""
     stats = dict(requests=0, eligible=0, indices=0, matched=0, ambiguous=0,
-                 profiles=0, entries_with_links=0, errors=0, timed_out=0)
+                 profiles=0, entries_with_links=0, entries_with_profiles=0,
+                 entries_with_institution=0, errors=0, timed_out=0)
     deadline = monotonic() + _SECONDS
     names = {key: _names(person) for key, person in people.items() if not protected(person)}
     stats['eligible'] = len(names)
-    wanted = set().union(*names.values())
+    report_names = {key:set().union(*(_forms(n) for n in _labels(people[key]))) for key in names}
+    wanted = set().union(*names.values(), *report_names.values())
     found = {}
     if not wanted:
         return found, stats
@@ -152,11 +197,19 @@ def discover(people):
             stats['matched'] += 1
         elif urls:
             stats['ambiguous'] += 1
+    # Preserve the existing homepage search. Only unused capacity goes to
+    # catalogue variants, which can supply a profile label but never a new URL.
+    report_profiles = defaultdict(list)
+    for key, variants in report_names.items():
+        urls = set().union(*(by_name.get(n, set()) for n in variants))
+        if len(urls) == 1:
+            report_profiles[urls.pop()].append(key)
     ordered = sorted(profiles)
     if ordered:
         # Vary the starting record across checks if a slow host exhausts the time budget.
         offset = (date.today().toordinal() // 30 * 37) % len(ordered)
         ordered = ordered[offset:] + ordered[:offset]
+    ordered.extend(sorted(set(report_profiles) - set(profiles)))
     for url in ordered[:_MAX_PROFILES]:
         if stop():
             break
@@ -165,10 +218,25 @@ def discover(people):
             continue
         stats['profiles'] += 1
         try:
+            page = Page(raw)
             for key in profiles[url]:
-                links = _homepages(raw, names[key])
+                links = _homepages(raw, names[key], page)
                 if links:
                     found[key] = links
+            headings = [h[14:] for h in page.heads[:4] if h.startswith('Details about ')]
+            if len(headings) != 1:
+                continue
+            observed = _forms(headings[0])
+            for key in report_profiles[url]:
+                if not observed.intersection(report_names[key]):
+                    continue
+                labels = {'RePEc author profile'}
+                stats['entries_with_profiles'] += 1
+                if _workplace(raw, people[key]):
+                    labels.add('RePEc institution matches')
+                    stats['entries_with_institution'] += 1
+                if evidence is not None:
+                    evidence.setdefault(key, set()).update(labels)
         except (ValueError, AssertionError, RecursionError, TypeError, IndexError):
             stats['errors'] += 1
     stats['entries_with_links'] = len(found)

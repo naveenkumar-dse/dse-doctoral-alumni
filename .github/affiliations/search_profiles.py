@@ -82,7 +82,7 @@ def extra_links(p,page,url):
     return result
 
 
-def read_candidates(people,urls,cache,load,retried,stats,registry=None):
+def read_candidates(people,urls,cache,load,retried,stats,registry=None,authors=None):
     """Use remaining capacity only after all primary checks, including their retries."""
     room=1200-len(cache)-len(retried)
     found=defaultdict(dict)
@@ -95,7 +95,10 @@ def read_candidates(people,urls,cache,load,retried,stats,registry=None):
                                   ('repec',research_index.discover,126),
                                   ('wikidata',public_register.discover,28)):
         try:
-            results,summary=discover(people)
+            if label=='repec' and authors is not None:
+                results,summary=discover(people,evidence=authors)
+            else:
+                results,summary=discover(people)
             stats[label]=summary
             for key,batch in results.items():
                 if label=='wikidata':
