@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit, unquote
 from directory import (EXTRA, ORG, employer, title, identity, norm, protected, seeds,
                        domain, institution, independent, tidy)
-from evidence import ROLES, ORG_NAMES, professional
+from evidence import ROLES, SPECIAL_ROLES, ORG_NAMES, professional
 from reader import safe_url
 
 LIMIT=5
@@ -50,7 +50,7 @@ def pair(p,rows):
             return 'two sources agree',(personal,official)
     return 'no independent corroboration',None
 
-def edit(key,p,proof,countries):
+def edit(key,p,proof,countries,missing=None):
     personal,official=proof
     org,role=official['org'],official['role']
     if not (org==personal['org'] and role==personal['role'] and role in ROLES):
@@ -66,7 +66,9 @@ def edit(key,p,proof,countries):
         return None,'protected appointment or contact'
     if p.get('serving') and (different or org!='dse.du.ac.in'):
         return None,'DSE service review'
-    if title(p) and norm(title(p))!=norm(role) and title(p) not in ROLES:
+    if role=='Visiting Professor' and (different or title(p)!=role):
+        return None,'visiting post needs confirmation'
+    if title(p) and norm(title(p))!=norm(role) and (title(p) not in ROLES or title(p) in SPECIAL_ROLES):
         return None,'preserve detailed job title'
     if different and (not meta.get('place') or not official['workplace']):
         return None,'workplace needs confirmation'
@@ -88,7 +90,13 @@ def edit(key,p,proof,countries):
         return None,'missing prior personal link'
     if p.get('academicSite') and tidy(p['academicSite']) not in (personal['seed'],personal['url']):
         return None,'different personal website'
-    if not different and p.get('staffPage') and tidy(p['staffPage']) not in (official['seed'],official['url']):
+    replace_link=bool(not different and p.get('staffPage') and
+                      tidy(p['staffPage']) not in (official['seed'],official['url']))
+    if replace_link and not (missing and missing.get('status') in ('http_404','http_410')
+            and missing.get('kind')=='official' and missing.get('seed')==tidy(p['staffPage'])
+            and institution(missing['seed'])==org and personal['anchor']
+            and official['mail'] and official['mail']==personal['mail']
+            and professional(official['mail'],org,p['name'])):
         return None,'different staff profile'
     new=deepcopy(p)
     mail=official['mail']
@@ -131,15 +139,22 @@ def edit(key,p,proof,countries):
     else:new['role']=role
     # Preserve links that cite historical jobs. Only replace display links for the current position.
     new['staffPage']=official['url']
-    if personal['anchor']:new['academicSite']=personal['url']
-    if group=='faculty' and not p.get('website') and personal['anchor']:
+    # Adopt a new personal URL only for the same job and already published work address.
+    discovered_site=(not personal['anchor'] and official['anchor'] and not different and not changed_title
+                     and not any(p.get(f) for f in ('website','personal','academicSite','archivedWebsite'))
+                     and old_email and same_mail and old_email==mail and org_before==org
+                     and tidy(p.get('staffPage'))==official['seed'] and personal['url']==personal['seed']
+                     and not institution(personal['url']) and independent(personal['url'],official['url']))
+    if personal['anchor'] or discovered_site:new['academicSite']=personal['url']
+    if group=='faculty' and not p.get('website') and (personal['anchor'] or discovered_site):
         new['website']=personal['url']
     if p.get('website') and tidy(p['website'])==personal['seed']:new['website']=personal['url']
     if group=='phd':
         if p.get('personal') and tidy(p['personal'][1])==personal['seed']:new['personal'][1]=personal['url']
-        if different or not p.get('profile') or (tidy(p['profile'][1])==official['seed'] and official['permanent']):
+        if different or not p.get('profile') or (replace_link and tidy(p['profile'][1])==missing['seed']) or (
+                tidy(p['profile'][1])==official['seed'] and official['permanent']):
             new['profile']=['Institutional profile',official['url']]
-        if different or role!=title(p):
+        if different or role!=title(p) or replace_link:
             links=[s[1] for s in new['sources']]
             if official['url'] not in links:
                 new['sources'].append([meta['name']+', staff profile',official['url'],domain(official['url'])])
@@ -149,6 +164,7 @@ def edit(key,p,proof,countries):
     return new,('verified change' if fields else 'two sources match')
 
 def decide(directory,facts):
+    from discovery import missing_profile
     decisions,changes={},{}
     for k,rows in facts.items():
         p=directory.people[k]
@@ -159,7 +175,7 @@ def decide(directory,facts):
         else:
             status,proof=pair(p,rows)
             if proof:
-                new,status=edit(k,p,proof,directory.countries)
+                new,status=edit(k,p,proof,directory.countries,missing_profile(p,rows))
                 if new and new!=p:
                     changes[k]={'fields':{a:b for a,b in new.items() if p.get(a)!=b},
                                 'proof':[r['url'] for r in proof]}

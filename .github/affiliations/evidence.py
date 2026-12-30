@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 import re
 import json
 from urllib.parse import urljoin, urlsplit
-from directory import ORG, norm, tidy, domain, institution, belongs
+from directory import ORG, norm, tidy, domain, institution, belongs, employer, title
 from reader import safe_url
 
 # Only these exact labels may reach a card. Never copy prose from a remote page.
@@ -14,6 +14,15 @@ ROLES = ['Assistant Professor','Associate Professor','Professor','Senior Profess
 ROLES += [r+' of Economics' for r in ROLES[:7]]
 ROLES.sort(key=len,reverse=True)
 BY_ROLE = {norm(r):r for r in ROLES}
+# Keep punctuation and the full specialisation. These labels must never fall
+# through to the generic position parser as an ordinary professorship.
+VISITING = 'Visiting Professor'
+REGIONAL = 'Regional Researcher, Economics and Impact Assessment'
+SPECIAL_ROLES = {VISITING, REGIONAL}
+SPECIAL_LABELS = {s.casefold():s for s in sorted(SPECIAL_ROLES)}
+SPECIAL_LABELS['professor (visiting)'] = VISITING
+SPECIAL_PATTERN = re.compile(r'(.+?) ('+'|'.join(map(re.escape,SPECIAL_LABELS))+r') (?:at|with) (?:the )?(.+?)\.?$')
+ROLES = ROLES + sorted(SPECIAL_ROLES)
 ORG_NAMES = {key:[norm(val) for val in [o['name']]+o.get('aliases',[])] for key,o in ORG.items()}
 EMAIL = re.compile(r'(?<![\w.+-])[A-Za-z0-9][A-Za-z0-9._+-]{0,63}@[a-zA-Z0-9.-]+\.[A-Za-z]{2,20}(?![\w-])')
 NEGATIVE = re.compile(r'\b(former|previously|former[ly]*|retired|visiting|emerit\w+|adjunct|honorary|affiliated|past|until|prior|alumni|now retired|in memoriam|obituary|late|deceased|memorial|on leave|secondment|acting|deputy|interim)\b')
@@ -130,7 +139,36 @@ def professional(email,org,name):
             ''.join(words),words[0][0]+words[-1],words[0]+words[-1][0]}:return False
     return any(len(w)>=4 and w in local for w in words)
 
-def current_claims(name, page, kind, url):
+def special_employers(label):
+    # The directory uses these two acronyms on the corresponding cards.
+    value=norm(label)
+    keys={k for k,labels in ORG_NAMES.items() if value in labels}
+    for key in ('icrier.org','iwmi.org'):
+        if key in ORG and label.casefold()==ORG[key]['short'].casefold():keys.add(key)
+    return keys
+
+def special_claim(name, lines, i, official):
+    text=lines[i].casefold()
+    if 'professor' not in text and 'regional researcher' not in text:return set()
+    if official and i and named(name,lines[i-1]):
+        if text in SPECIAL_LABELS:return {(official,SPECIAL_LABELS[text])}
+        # IWMI prints the full position and team on separate lines. Do not
+        # infer a specialisation from a research interest or a publication.
+        if (official=='iwmi.org' and text=='regional researcher' and
+                [s.casefold() for s in lines[i+1:i+3]]==[
+                    'research team','water, growth and inclusion > economics and impact assessment']):
+            return {(official,REGIONAL)}
+    match=SPECIAL_PATTERN.fullmatch(text)
+    if not match:return set()
+    intro=re.sub(r' (?:an?|the)$','',norm(match[1]))
+    role=SPECIAL_LABELS[match[2]]
+    explicit={'i am currently','i m currently','currently i am','current position',
+              'current appointment',norm(name)+' is currently'}
+    if role==REGIONAL:explicit.update(('i am','i m',norm(name)+' is'))
+    if intro not in explicit:return set()
+    return {(k,role) for k in special_employers(match[3])}
+
+def current_claims(name, page, kind, url, special_lines=None):
     """Return explicit candidate pairs (catalogue employer, controlled position)."""
     if kind not in ('official','personal') or not has_name(name,page):return set()
     inst=institution(url)
@@ -140,14 +178,25 @@ def current_claims(name, page, kind, url):
         employers=block.get('worksFor') or []
         if not isinstance(employers,list):employers=[employers]
         role=block.get('jobTitle','')
-        if not isinstance(role,str) or norm(role) not in BY_ROLE:continue
+        if not isinstance(role,str):continue
+        specific=SPECIAL_LABELS.get(role.strip().casefold())
+        if not specific and norm(role) not in BY_ROLE:continue
         for e in employers:
             v=e.get('name') if isinstance(e,dict) else e
-            if isinstance(v,str):
+            if not isinstance(v,str):continue
+            if specific:
+                pairs.update((k,specific) for k in special_employers(v))
+            else:
                 for k,labels in ORG_NAMES.items():
                     if norm(v) in labels:pairs.add((k,BY_ROLE[norm(role)]))
-    lines=[norm(v) for v in page.lines[:65]]
+    raw=page.lines[:65]
+    lines=[norm(v) for v in raw]
     for i,line in enumerate(lines):
+        exact=special_claim(name,raw,i,inst if kind=='official' else '')
+        if exact:
+            pairs.update(exact)
+            if special_lines is not None:special_lines.add(i)
+            continue
         if not line or NEGATIVE.search(line):continue
         if re.search(r'\b(?:19|20)\d\d\b',line):continue
         # A standalone position immediately following the person's name on an employer page.
@@ -155,8 +204,8 @@ def current_claims(name, page, kind, url):
             pairs.add((inst,BY_ROLE[line]))
         intro=re.match(r'^(?:i am|i m|currently i am|current position|current appointment|'+re.escape(norm(name))+r' is) (?:currently )?(?:an? |the )?(.+)$',line)
         if not intro:continue
-        for r in ROLES:
-            prefix=norm(r)+' '
+        for label,r in BY_ROLE.items():
+            prefix=label+' '
             if not intro[1].startswith(prefix):continue
             org=re.sub(r'^(?:at|with|in) (?:the )?','',intro[1][len(prefix):])
             for k,labels in ORG_NAMES.items():
@@ -168,10 +217,30 @@ def analyse(p, kind, seed, page, result):
     identity=has_name(p['name'],page)
     head=' '.join(page.lines[:45])[:4200]
     context=norm(head)
-    claims=current_claims(p['name'],page,kind,url)
-    concern=bool(re.search(r'\b(in memoriam|obituary|deceased|former (faculty|member|staff|employee|professor|lecturer)|passed away|retired|emeritus|emerita|visiting professor|adjunct professor|on leave)\b',context))
+    special_lines=set()
+    claims=current_claims(p['name'],page,kind,url,special_lines)
+    concern=bool(re.search(r'\b(in memoriam|obituary|deceased|former (faculty|member|staff|employee|professor|lecturer)|passed away|retired|emeritus|emerita|adjunct professor|on leave)\b',context))
+    other=[norm(line) for i,line in enumerate(page.lines[:65]) if i not in special_lines]
+    if re.search(r'\b(?:visiting professor|professor visiting)\b',' '.join(other)):concern=True
     if len(claims)>1 or len(page.schema)>1:concern=True
     org,role=next(iter(claims)) if len(claims)==1 else ('','')
+    if role and title(p) in SPECIAL_ROLES and role!=title(p):concern=True
+    if role==VISITING and (title(p)!=role or norm(employer(p)) not in ORG_NAMES[org] or p.get('serving')):
+        concern=True
+    if role in SPECIAL_ROLES:
+        if any(line in BY_ROLE or re.match(
+                r'^(?:also|and|joint|former|previous|past|until|current (?:position|appointment)|'
+                r'director|dean|adjunct|interim|acting|on leave|i (?:am|m|also)|regional researcher|'
+                r'(?:19|20)\d{2} (?:to )?(?:19|20)\d{2})\b',
+                line) for line in other):
+            concern=True
+        for block in page.schema:
+            if 'worksFor' in block:
+                works=block['worksFor']
+                if isinstance(works,list):works=works[0] if len(works)==1 else None
+                if isinstance(works,dict):works=works.get('name')
+                if not isinstance(works,str) or special_employers(works)!={org}:concern=True
+            if 'jobTitle' in block and SPECIAL_LABELS.get(str(block['jobTitle']).casefold())!=role:concern=True
     official=kind=='official' and org and institution(url)==org
     if kind=='official' and org and not official:concern=True
     if identity and kind=='official' and org and not any(named(p['name'],h) for h in page.heads[:6]) and not page.schema:

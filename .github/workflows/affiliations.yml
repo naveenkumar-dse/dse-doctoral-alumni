@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       due: ${{ steps.interval.outputs.due }}
+      repair: ${{ steps.deployment.outputs.repair }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -37,6 +38,35 @@ jobs:
           sparse-checkout: .github/affiliations
       - id: interval
         run: python3 -B .github/affiliations/cadence.py due
+      - name: Check the last automated Pages release
+        if: github.event_name == 'schedule'
+        id: deployment
+        run: python3 -B .github/affiliations/deployment.py pending
+
+  repair:
+    needs: calendar
+    if: >-
+      github.event_name == 'schedule' && needs.calendar.outputs.repair == 'true' &&
+      vars.DSE_PAUSE == '' && github.ref == 'refs/heads/main' &&
+      github.repository == 'naveenkumar-dse/dse-doctoral-alumni'
+    permissions:
+      contents: read
+      pages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Rebuild the unchanged release on Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+      - name: Compare the public directory with the release
+        run: python3 -B .github/affiliations/deployment.py verify
 
   tests:
     needs: calendar
@@ -52,10 +82,12 @@ jobs:
 
   audit:
     needs: calendar
-    if: needs.calendar.outputs.due == 'true' && inputs.mode != 'tests'
+    if: needs.calendar.outputs.due == 'true' && needs.calendar.outputs.repair != 'true' && inputs.mode != 'tests'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
+      retry_profiles: ${{ steps.scan.outputs.retry }}
+      retry_education: ${{ steps.graduates.outputs.retry }}
       graduate_digest: ${{ steps.graduates.outputs.digest }}
       profiles: ${{ steps.scan.outputs.profiles }}
       with_links: ${{ steps.scan.outputs.with_links }}
@@ -103,6 +135,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
+      retry_profiles: ${{ steps.verify.outputs.retry }}
+      retry_education: ${{ steps.education.outputs.retry }}
       graduate_proof: ${{ steps.education.outputs.proof }}
       proof: ${{ steps.verify.outputs.proof }}
     steps:
@@ -172,6 +206,8 @@ jobs:
           PROFILES: ${{ needs.audit.outputs.profiles }}
           WITH_LINKS: ${{ needs.audit.outputs.with_links }}
           MATCHES: ${{ needs.audit.outputs.matches }}
+          PUBLISHED: 'true'
+          RETRY: ${{ (needs.audit.outputs.retry_profiles == 'true' || needs.audit.outputs.retry_education == 'true' || needs.confirm.outputs.retry_profiles == 'true' || needs.confirm.outputs.retry_education == 'true') && 'true' || 'false' }}
           CANDIDATES: ${{ needs.audit.outputs.candidates }}
         run: python3 -B .github/affiliations/cadence.py record
       - name: Publish only if main is unchanged
@@ -186,23 +222,13 @@ jobs:
             git add -- .github/affiliations/last-check.json
           fi
           git add -- index.html .github/affiliations/changes.jsonl
+          python3 -B .github/affiliations/staging.py publish
           git diff --cached --check
           git commit -m "Update verified DSE directory records"
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin HEAD:main
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
       - name: Check the deployed directory
-        run: |
-          set -euo pipefail
-          url="https://naveenkumar-dse.github.io/dse-doctoral-alumni/?revision=$(git rev-parse HEAD)"
-          for attempt in {1..25}; do
-            if curl --fail --silent --max-time 12 "$url" | cmp -s - index.html; then
-              echo "The public directory matches the verified commit."
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::The change is on main. Check the Pages build and public directory."
-          exit 1
+        run: python3 -B .github/affiliations/deployment.py verify
 
   receipt:
     needs: [audit, confirm]
@@ -226,6 +252,8 @@ jobs:
           PROFILES: ${{ needs.audit.outputs.profiles }}
           WITH_LINKS: ${{ needs.audit.outputs.with_links }}
           MATCHES: ${{ needs.audit.outputs.matches }}
+          PUBLISHED: 'false'
+          RETRY: ${{ (needs.audit.outputs.retry_profiles == 'true' || needs.audit.outputs.retry_education == 'true' || needs.confirm.outputs.retry_profiles == 'true' || needs.confirm.outputs.retry_education == 'true') && 'true' || 'false' }}
           CANDIDATES: ${{ needs.audit.outputs.candidates }}
         run: python3 -B .github/affiliations/cadence.py record
       - name: Save the audit date and totals without editing the website
@@ -237,6 +265,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- .github/affiliations/last-check.json
+          python3 -B .github/affiliations/staging.py receipt
           git diff --cached --check
           git commit -m "Record the scheduled DSE directory check"
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin HEAD:main

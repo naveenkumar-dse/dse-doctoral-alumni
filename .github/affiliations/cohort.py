@@ -201,6 +201,7 @@ def run(mode):
     if mode=='confirm':
         expected=json.loads(os.environ['GRADUATE_DIGEST'])
         plan=[item for item in plan if digest(item) in expected]
+        outputs(retry=str(len(plan)<len(expected)).lower())
         if len(plan)<len(expected):
             print('::warning::One or more education entries need another review.')
         outputs(proof=base64.b64encode(compact(plan).encode()).decode() if plan else 'none')
@@ -208,7 +209,8 @@ def run(mode):
         REPORT.mkdir(exist_ok=True)
         (REPORT/'graduates.json').write_text(json.dumps(stats,indent=2)+'\n')
         print(compact({k:v for k,v in stats.items() if k!='faculty'}))
-        outputs(digest=compact(list(map(digest,plan))) if plan else 'none')
+        retry=any(stats['decisions'].get(k) for k in ('incomplete education sources','deferred until next check'))
+        outputs(digest=compact(list(map(digest,plan))) if plan else 'none',retry=str(retry).lower())
     else:raise ValueError('Unknown command')
 
 if __name__=='__main__':run(sys.argv[1])

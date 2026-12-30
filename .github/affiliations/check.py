@@ -16,6 +16,7 @@ from policy import decide, pair, publishable, LIMIT, COMMON, ALLOWED
 from scan import collect, inputs
 import quality
 import watch
+from discovery import missing_profile
 
 SITE=Path('index.html')
 REPORT=Path('out')
@@ -159,7 +160,9 @@ def audit(directory):
     facts,counts,rosters=collect(directory,directory.people)
     decisions,changes=decide(directory,facts)
     report(directory,facts,counts,rosters,decisions,changes)
-    outputs(keys=compact(group_keys(directory,changes)),digest=compact(approvals(directory,changes)))
+    deferred=any(reason.startswith('verified but deferred') for reason in decisions.values())
+    outputs(keys=compact(group_keys(directory,changes)),digest=compact(approvals(directory,changes)),
+            retry=str(deferred).lower())
 
 def selected(directory):
     keys=json.loads(os.environ['CANDIDATE_KEYS'])
@@ -181,6 +184,7 @@ def reproduce(directory):
     _,changes=decide(directory,facts)
     confirmed=unchanged_groups(directory,changes,json.loads(os.environ['EXPECTED_DIGEST']))
     held=sorted(set(keys)-set(confirmed))
+    outputs(retry=str(bool(held)).lower())
     if held:
         require(all(re.fullmatch('[a-z0-9:-]+',k) for k in held),'Unexpected identifier')
         print('::warning::Recheck required for these directory records: '+', '.join(held))
@@ -193,6 +197,9 @@ def reproduce(directory):
         _,both=pair(directory.people[k],rows)
         require(both,'Missing evidence for linked record')
         proof[k]=[{f:r[f] for f in PROOF_FIELDS} for r in both]
+        missing=missing_profile(directory.people[k],rows)
+        if missing:
+            proof[k].append({f:missing[f] for f in ('seed','kind','status')})
     outputs(proof=base64.b64encode(compact(proof).encode()).decode())
     print('A separate read confirmed the proposed edits.')
 
@@ -204,8 +211,15 @@ def verified_proof(directory,keys,proof):
     source_map=inputs(directory,keys)
     facts={}
     for key,rows in proof.items():
-        require(isinstance(rows,list) and len(rows)==2,'Expected two publishers')
+        require(isinstance(rows,list) and len(rows) in (2,3),'Expected two publishers')
         facts[key]=[]
+        if len(rows)==3:
+            removed=rows[2]
+            require(isinstance(removed,dict) and set(removed)=={'seed','kind','status'}
+                    and source_map[key].get(removed['seed'])=='official'
+                    and missing_profile(directory.people[key],[removed]) is not None,
+                    'Invalid missing profile evidence')
+            facts[key].append(removed)
         for row,kind in zip(rows,('personal','official')):
             require(set(row)==set(PROOF_FIELDS) and row['kind']==kind and row['org'] in ORG
                     and row['role'] in ROLES and isinstance(row['workplace'],bool)

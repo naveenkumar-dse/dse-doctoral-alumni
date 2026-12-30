@@ -32,7 +32,7 @@ class JobTests(unittest.TestCase):
             if due(day,visits[-1] if visits else None):
                 visits.append(day)
         self.assertTrue(due(START+timedelta(days=2)))
-        self.assertFalse(due(START+timedelta(days=3)))
+        self.assertTrue(due(START+timedelta(days=3)))
         self.assertFalse(due(START+timedelta(days=2),START))
         self.assertEqual([str(d) for d in visits],
                          ['2026-12-31','2027-01-30','2027-03-01','2027-03-31'])

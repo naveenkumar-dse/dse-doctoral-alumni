@@ -1,10 +1,16 @@
 """Fetch external evidence with no repository credentials. Downloaded content stays in memory."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from time import sleep
 from directory import EXTRA, protected, seeds, identity, norm, domain, institution, tidy
 from evidence import Page, source_links, analyse, has_name
 from reader import safe_url, fetch
 import watch
+from discovery import confirm_profiles
+
+_MAX_REQUESTS=1200
+_MAX_RETRIES=16
+_TRANSIENT={'network','timeout','http_408','http_500','http_502','http_503','http_504'}
 
 def get(url):
     data=fetch(url)
@@ -18,17 +24,31 @@ def get(url):
     except (ValueError,TypeError,AssertionError,RecursionError):
         return Page(),{'status':'parse'}
 
-def load(urls,cache):
+def load(urls,cache,retried=None):
     # Avoid queuing a whole university behind simultaneous requests for the same host.
+    if retried is None:retried=set()
     hosts={}
     for url in sorted(set(urls)-set(cache)):
         if safe_url(url):hosts.setdefault(domain(url),[]).append(url)
         else:cache[url]=(Page(),{'status':'blocked'})
     tasks=[ls[i] for i in range(max(map(len,hosts.values()),default=0)) for ls in hosts.values() if i<len(ls)]
-    if len(cache)+len(tasks)>1200:raise ValueError('Too many requests for one audit')
+    if len(cache)+len(tasks)+len(retried)>_MAX_REQUESTS:raise ValueError('Too many requests for one audit')
     with ThreadPoolExecutor(max_workers=8) as pool:
         jobs={pool.submit(get,u):u for u in tasks}
         for f in as_completed(jobs):cache[jobs[f]]=f.result()
+        # Retry one URL per host across both passes. A retry replaces the first
+        # observation and cannot serve as independent corroboration.
+        limited={domain(u) for u,(_,meta) in cache.items() if meta['status']=='http_429'}
+        retry=[]
+        for u in tasks:
+            if len(retried)>=min(_MAX_RETRIES,_MAX_REQUESTS-len(cache)):break
+            host=domain(u)
+            if host in retried or host in limited or cache[u][1]['status'] not in _TRANSIENT:continue
+            retried.add(host)
+            retry.append(u)
+        if retry:
+            sleep(2)
+            for u,result in zip(retry,pool.map(get,retry)):cache[u]=result
 
 def inputs(directory,keys):
     result={}
@@ -45,13 +65,15 @@ def inputs(directory,keys):
 
 def collect(directory, keys, replay=False):
     cache={}
+    retried=set()
     urls=inputs(directory,keys)
     anchors={k:set(u) for k,u in urls.items()}
-    rosters=[] if replay else EXTRA['rosters']
+    # Re-discover from the same catalogue on the second read-only runner.
+    rosters=EXTRA['rosters']
     if replay:
         # Never parse downloaded PDFs in the job eligible to publish.
         for k in urls:urls[k]={u:t for u,t in urls[k].items() if t in ('personal','official')}
-    load([u for batch in urls.values() for u in batch]+rosters,cache)
+    load([u for batch in urls.values() for u in batch]+rosters,cache,retried)
     for key,links in urls.items():
         p=directory.people[key]
         if protected(p):continue
@@ -67,7 +89,7 @@ def collect(directory, keys, replay=False):
             for u,t in discovered.items():
                 if len(links)<12 and u.rstrip('/')!=tidy(p.get('home')).rstrip('/'):
                     links.setdefault(u,t)
-    load([u for batch in urls.values() for u in batch],cache)
+    load([u for batch in urls.values() for u in batch],cache,retried)
     facts=watch.AuditFacts()
     if not replay:
         watch.compare(facts,directory,urls,rosters,cache)
@@ -98,5 +120,6 @@ def collect(directory, keys, replay=False):
             ev['anchor']=u in anchors[k]
             ev['status']='identified' if ev['match'] else 'name_unconfirmed'
             rows.append(ev)
+        confirm_profiles(p,rows,cache)
         facts[k]=rows
     return facts,Counter(m['status'] for _,m in cache.values()),sum(cache[u][1]['status']=='ok' for u in rosters)
