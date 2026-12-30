@@ -98,6 +98,7 @@ def report(directory,facts,counts,rosters,decisions,changes):
         signals[k].add('check staff list coverage')
     search=getattr(facts,'search_stats',{})
     results=getattr(facts,'search_results',{})
+    search['entries_with_personal_links']=sum('personal' in v.values() for v in inputs(directory,directory.people).values())
     n_signals=sum(bool(v) for v in signals.values())
     total=len(facts)
     available=sum(any(r['status'] in ('identified','cv_match') for r in rows) for rows in facts.values())
@@ -133,7 +134,10 @@ def report(directory,facts,counts,rosters,decisions,changes):
            '',f"Public profile discovery covered {search.get('eligible',0)} entries. "
            f"Institutional indexes yielded leads for {search.get('institution',{}).get('matched',0)} entries. "
            f"RePEc returned homepage links for {search.get('repec',{}).get('entries_with_links',0)}. "
+           f"Wikidata returned {search.get('wikidata',{}).get('entries_with_ids',0)} entries with public LinkedIn references. "
            "These groups can overlap. LinkedIn references are compared without accessing LinkedIn.",
+           '',f"{search['entries_with_personal_links']} entries have a stored personal site. "
+           "This is separate from the number searched.",
            '',f'{len(changes)} entries qualify for a second check. The audit itself makes no edits.',
            '', 'A name match alone does not verify an appointment. See profiles.csv for individual results.',
            '', '| Decision | Records |','|---|---:|']

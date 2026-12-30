@@ -242,6 +242,87 @@
       "personal": [
         "https://aranyaksaikia.wordpress.com/about/"
       ]
+    },
+    "phd:r11": {
+      "lead": [
+        "https://www.samdu.uz/en/pages/raqamli_iqtisodiyot_kafedrasi1"
+      ]
+    },
+    "faculty:pami-dua": {
+      "lead": [
+        "https://www.ris.org.in/en/our-faculty/pami-dua"
+      ]
+    },
+    "faculty:parikshit-ghosh": {
+      "lead": [
+        "https://www.ideasforindia.in/editorial/parikshit"
+      ]
+    },
+    "mphil:joydeep-roy": {
+      "lead": [
+        "https://www.ibo.nyc.gov/content/people",
+        "https://educationeconomics.columbia.edu/people/Joydeep-roy"
+      ]
+    },
+    "mphil:hena-oak": {
+      "lead": [
+        "https://www.mirandahouse.ac.in/academe/file_uploads/for-websites/28/cv-website-28.pdf"
+      ]
+    },
+    "mphil:ankur-bhatnagar": {
+      "lead": [
+        "https://satyawati.du.ac.in/CVs%20of%20Faculties/DrANKUR%20BHATNAGAR.pdf"
+      ]
+    },
+    "mphil:shalini-saksena": {
+      "lead": [
+        "https://dcac.du.ac.in/documents/Faculty/Profile/ssaxena.pdf"
+      ]
+    },
+    "mphil:sandhya-varshney": {
+      "lead": [
+        "https://www.dsc.du.ac.in/wp-content/uploads/2022/09/Faculty-Proforma-Dr-Sandhya-Varshney-Economics-Dept.pdf"
+      ]
+    },
+    "mphil:khan-masood-ahmad": {
+      "lead": [
+        "https://www.jmi.ac.in/upload/employeeresume/kahmad.pdf"
+      ]
+    },
+    "mphil:ashima-goyal": {
+      "lead": [
+        "https://egrowfoundation.org/team/ashima-goyal/"
+      ]
+    },
+    "mphil:shailaja-fennell": {
+      "lead": [
+        "https://www.globalfood.cam.ac.uk/news/shailajaf"
+      ]
+    },
+    "mphil:sudha-narayanan": {
+      "lead": [
+        "https://cals.cornell.edu/events/understanding-farmers-protests-india"
+      ]
+    },
+    "mphil:tapas-mishra": {
+      "lead": [
+        "https://www.southampton.ac.uk/people/5xcr8l/professor-tapas-mishra"
+      ]
+    },
+    "mphil:rajashri-chakrabarti": {
+      "lead": [
+        "https://www.minneapolisfed.org/people/rajashri-chakrabarti"
+      ]
+    },
+    "mphil:kartikeya-kohli": {
+      "lead": [
+        "https://aryabhattacollege.ac.in/facultydtl/vp5ymfbcmgwrju452fq2iljekartekiya%20kohli.pdf"
+      ]
+    },
+    "mphil:jaivir-singh": {
+      "lead": [
+        "https://www.sfb294-eigentum.de/en/about-us/members/jaivir-singh/"
+      ]
     }
   },
   "review_only": [
@@ -252,5 +333,31 @@
     "mphil:rashmi-mittal",
     "mphil:tatineni-adi-bhavani"
   ],
-  "priority_review": []
+  "priority_review": [],
+  "linkedin_reference_digests": {
+    "faculty:anish-gupta": "a082bbf0faeeb470b856284583b3498082bdf90494038b2344bf5fee620b8482",
+    "faculty:dibyendu-maiti": "7e226e40e3c8b283c6e8dfedf46f7efdd52c24b36c58c095c913a1ebbf67a583",
+    "faculty:gogol-mitra-thakur": "9a4a95b767d6e68c9438bea43050cc0060a10983b562eccace93c5e26720626f",
+    "faculty:mausumi-das": "bb2872f64afd66e12e8b919cafc03f029a50e761643ff83e6a771daa861da706",
+    "faculty:pami-dua": "8727195bfff230af9af0f7b9c5f6421d0783e381bc0162b31acf2a92ccaf660b",
+    "faculty:parikshit-ghosh": "582ae49d1ae3815115bfbed92a533e11c69552df087aeb410f7951d0ae07a524",
+    "faculty:sandip-datta": "d8af863a1737feca1404141168eecad54b920253e624e355c899f670d38c9c99",
+    "faculty:swati-saini": "16e1bd4390d0e63421d91adb58b35e65baec3d7a9d0977aebb9b1b877484f180",
+    "faculty:vishruti-gupta": "5cf6df7a1a51ccd61d472feee0741f9d5cdd442c22e91cbceed496958a8d59e2",
+    "mphil:kartikeya-kohli": "b9d1326b9843d15302867316174f97e501e234be2f69c2d1abe8e555fc1550d2",
+    "mphil:rajashri-chakrabarti": "efc949f0b81ce57ed209387caa9ff38d251b0aea9243d0b80f7b7c2dc780e19b",
+    "mphil:shailaja-fennell": "7bbfd5f09f2222c60b2a3d4b04ce8c8d4f9de39d6248fe55c879d3bc357c26a6",
+    "mphil:sudha-narayanan": "3b3b099862b317ef747fb5ed9f550b16539474ccd06d62f668e2aef49db0b73e",
+    "mphil:tapas-mishra": "0ca2867fa601f88d1d4abf10a9899607e216ff5027b16a5f76170a86b3ed7f5e",
+    "phd:d14337": "b9d1326b9843d15302867316174f97e501e234be2f69c2d1abe8e555fc1550d2",
+    "phd:d24121": "5cf6df7a1a51ccd61d472feee0741f9d5cdd442c22e91cbceed496958a8d59e2",
+    "phd:d24437": "a7ee9edb4e8a8c4547c09e792a0d1e58b7d2bfb790088b4a33c4bf9806b9f082",
+    "phd:d24440": "9ab34ba11d96b0dc93542e191f72ac3af98d794e32b8dfc2ba36a4eaaba11abb",
+    "phd:d24441": "fe302c2876f0a1dd63f24d66ae32e93ff2c76b9f78a95519f0e12828c31a1abe",
+    "phd:d24443": "a544fcf8afabb7080598fa265560a9405f4f24a6485e76c044d0b165144e7d0d",
+    "phd:d27025": "7ea2d9462d8f1016202852b1397872c240c0f17dbd8bbdf3f8d6c89a2673728e",
+    "phd:d29000": "562869a5a671f35bac5484b224fbd1be841a7a202a7c4689ff7e4640ed922a5a",
+    "phd:h1960-20": "e583240813d31de1592c6297f92f39cb201769763bee8eb0a26626e65d0e4727",
+    "phd:r11": "cfb411d72a043d6e24bc63a33407a81a799e6657d7e54ce3d3bee96f1bb90868"
+  }
 }

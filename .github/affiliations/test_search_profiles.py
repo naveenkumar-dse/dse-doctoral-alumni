@@ -97,3 +97,36 @@ class PublicSearch(TestCase):
             reader._hosts.clear()
             with patch.object(reader,'_request',side_effect=[MISSING,result]),patch.object(reader,'_DELAY',0):
                 self.assertEqual(reader.fetch_sitemap(ROOT)['status'],expected)
+
+    def test_existing_digest_and_public_index_agree_without_a_job(self):
+        digest=search.sha256(b'anaya-example').hexdigest()
+        with patch.dict(search.EXTRA,{'linkedin_reference_digests':{KEY:digest}}):
+            rows=[]
+            status=search.investigate(self.p,{},self.cache,rows,KEY,{'anaya-example'})
+            self.assertIn('public register reference agrees',status)
+            self.assertFalse(rows)
+            self.cache[STAFF]=observed(self.staff+f'<a href="{SOCIAL}">LinkedIn</a>',STAFF)
+            status=search.investigate(self.p,{},self.cache,self.rows,KEY,{'a-namesake'})
+            self.assertNotIn('public register reference agrees',status)
+            self.assertNotIn('conflicting established profile links',status)
+            self.assertIn('LinkedIn reference agrees',status)
+
+    def test_without_stored_links_every_index_is_searched(self):
+        names={KEY:self.p}
+        registry,stats,cache={},{},{}
+        pages={KEY:dict(urls=['https://anaya-example.github.io'],linkedin=['anaya-example'])}
+        def read(tasks,cache,retried):
+            self.assertEqual(tasks,{'https://anaya-example.github.io/'})
+            for url in tasks:cache[url]=observed(self.personal,url)
+        with patch.object(index,'lookup',return_value=({},{'requests':1})) as employer, \
+             patch.object(search.research_index,'discover',side_effect=OSError), \
+             patch.object(search.public_register,'discover',return_value=(pages,{'requests':1})) as public:
+            found=search.read_candidates(names,{KEY:{}},cache,read,set(),stats,registry)
+        employer.assert_called_once_with(names)
+        public.assert_called_once_with(names)
+        self.assertEqual(registry,{KEY:{'anaya-example'}})
+        self.assertEqual(stats['repec'],{'error':1})
+        self.assertEqual(stats['new_page_requests'],1)
+        rows=[]
+        search.investigate(self.p,found[KEY],cache,rows,KEY,registry[KEY])
+        self.assertFalse(rows)

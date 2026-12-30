@@ -1,12 +1,14 @@
 """Find independent public person pages and compare identity evidence before policy checks."""
 from collections import Counter, defaultdict
+from hashlib import sha256
 import re
 from urllib.parse import urljoin, urlsplit
-from directory import domain, institution, independent, tidy, norm, employer
+from directory import EXTRA, domain, institution, independent, tidy, norm, employer
 from evidence import analyse, has_name, named, professional, ORG_NAMES
 from policy import publishable, pair
 import institution_index
 import research_index
+import public_register
 
 
 def linkedin(url):
@@ -80,25 +82,29 @@ def extra_links(p,page,url):
     return result
 
 
-def read_candidates(people,urls,cache,load,retried,stats):
+def read_candidates(people,urls,cache,load,retried,stats,registry=None):
     """Use remaining capacity only after all primary checks, including their retries."""
     room=1200-len(cache)-len(retried)
     found=defaultdict(dict)
-    if room<350:
+    if room<376:
         stats['skipped_for_budget']=1
         return found
     stats['eligible']=len(people)
     total=0
     for label,discover,budget in (('institution',institution_index.lookup,206),
-                                  ('repec',research_index.discover,126)):
+                                  ('repec',research_index.discover,126),
+                                  ('wikidata',public_register.discover,28)):
         try:
             results,summary=discover(people)
-            total+=summary['requests']
             stats[label]=summary
             for key,batch in results.items():
+                if label=='wikidata':
+                    if registry is not None:registry[key]=set(batch['linkedin'])
+                    batch=batch['urls']
                 for url in batch[:3]:
                     if publishable(url) and url not in urls[key]:
                         found[key][url]='official' if institution(url) else 'personal'
+            total+=summary['requests']
         except (ValueError,TypeError,KeyError,OSError,IndexError,RecursionError,AssertionError):
             stats[label]={'error':1}
             total+=budget
@@ -136,11 +142,14 @@ def read_candidates(people,urls,cache,load,retried,stats):
     return queued
 
 
-def investigate(p,candidates,cache,rows):
+def investigate(p,candidates,cache,rows,key=None,registry=()):
     """Use matches for corroboration. A search result cannot be an identity anchor."""
     status=set()
     original={v for r in rows if (v:=linkedin(r.get('seed','')))}
+    reference=EXTRA.get('linkedin_reference_digests',{}).get(key)
     if original:status.add('LinkedIn link on file')
+    if reference:status.add('LinkedIn identity reference')
+    if registry:status.add('public register LinkedIn lead')
     eligible=[]
     for url,kind in candidates.items():
         page,meta=cache[url]
@@ -162,18 +171,35 @@ def investigate(p,candidates,cache,rows):
     nonempty=[v for v in ids.values() if v]
     # An unrelated search result cannot veto an established pair of sources.
     known=[ids[r['seed']] for r in rows if r.get('anchor') and len(ids.get(r['seed'],()))==1]
-    identity_conflict=bool(known and len(set().union(original,*known))>1)
+    established=set().union(original,*known)
+    def matches(slug):
+        return reference and sha256(slug.encode('utf-8')).hexdigest()==reference
+    identity_conflict=bool(known and (len(established)>1 or
+                           (reference and not any(matches(v) for v in established))))
+    if any(matches(v) or v in established for v in registry):
+        status.add('public register reference agrees')
     if nonempty:status.add('public LinkedIn reference')
+    if any(matches(v) for group in nonempty for v in group):
+        status.add('LinkedIn reference agrees')
     if nonempty and (original or len(nonempty)>1):
         all_ids=set().union(original,*nonempty)
-        status.add('LinkedIn reference agrees' if len(all_ids)==1 else 'check LinkedIn identity')
+        if len(all_ids)>1:
+            status.discard('LinkedIn reference agrees')
+            status.add('check LinkedIn identity')
+        elif not identity_conflict:
+            status.add('LinkedIn reference agrees')
     # Avoid superseding a working two-source decision with an extra result.
     if identity_conflict:
+        status.discard('LinkedIn reference agrees')
         status.add('conflicting established profile links')
     if pair(p,rows)[1] or 'check LinkedIn identity' in status:
         return status
     qualified=[]
     for r in eligible:
+        social=ids.get(r['seed'],set())
+        if social and reference and not any(matches(v) for v in social):
+            status.add('check LinkedIn identity')
+            continue
         if (not r['org'] or r['concern'] or not professional(r['mail'],r['org'],p['name'])):
             continue
         for other in rows:

@@ -95,13 +95,14 @@ def collect(directory, keys, replay=False, expand=False):
     if not replay:
         watch.compare(facts,directory,urls,rosters,cache)
     candidates={}
+    registry={}
     facts.search_stats={}
     facts.search_results={}
     if expand:
         people={k:directory.people[k] for k in urls if not protected(directory.people[k])}
         baseline=set(cache)
         # Keep supplementary searches out of the minimum primary coverage calculation.
-        candidates=search_profiles.read_candidates(people,urls,cache,load,retried,facts.search_stats)
+        candidates=search_profiles.read_candidates(people,urls,cache,load,retried,facts.search_stats,registry)
     else:
         baseline=set(cache)
     for k,links in urls.items():
@@ -133,7 +134,7 @@ def collect(directory, keys, replay=False, expand=False):
             rows.append(ev)
         confirm_profiles(p,rows,cache)
         if expand and not protected(p):
-            facts.search_results[k]=search_profiles.investigate(p,candidates.get(k,{}),cache,rows)
+            facts.search_results[k]=search_profiles.investigate(p,candidates.get(k,{}),cache,rows,k,registry.get(k,()))
         facts[k]=rows
     facts.search_stats['results']=search_profiles.summary(facts.search_results)
     return facts,Counter(cache[u][1]['status'] for u in baseline),sum(cache[u][1]['status']=='ok' for u in rosters)
