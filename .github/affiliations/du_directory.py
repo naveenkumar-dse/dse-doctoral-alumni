@@ -159,8 +159,8 @@ def _person_page(page,person):
                for i,txt in enumerate(page.lines[:25]))
 
 
-def discover(people):
-    """Return fixed search labels only. The caller cannot use this for edits."""
+def discover(people, profile_links=None):
+    """Return search labels and counts. Optionally collect matched HTML profile URLs."""
     deadline=monotonic()+_SECONDS
     stats=dict(requests=0,lists=0,pages=0,errors=0,timed_out=0,eligible=0,matched=0)
     groups=defaultdict(dict)
@@ -225,5 +225,10 @@ def discover(people):
             for key,prefix in candidates[url]:
                 if _person_page(page,people[key]):
                     labels[key].add(prefix+' staff page')
+                    # _read rejects redirects, so url is also the final URL.
+                    if (profile_links is not None and isinstance(page, Page) and
+                            url not in groups and not urlsplit(url).path.lower().endswith('.pdf') and
+                            len(_entries(url, page)) <= 1):
+                        profile_links.setdefault(key, set()).add(url)
     stats['matched']=len(labels)
     return dict(labels),stats

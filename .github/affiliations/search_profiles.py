@@ -6,6 +6,8 @@ from urllib.parse import urljoin, urlsplit
 from directory import EXTRA, domain, institution, independent, tidy, norm, employer
 from evidence import analyse, has_name, named, professional, ORG_NAMES
 from policy import publishable, pair
+import du_directory
+from record_evidence import citation_urls
 import institution_index
 import research_index
 import public_register
@@ -82,6 +84,44 @@ def extra_links(p,page,url):
     return result
 
 
+_PERSON_PATH=re.compile(r'/(?:people|person|profiles?|staff|faculty|directory|researchers?|'
+                        r'team|members?|experts?|bio|economists?)/[^/]+',re.I)
+
+
+def staff_leads(people,urls,found,room,stats):
+    """Find official pages for the ordinary two-source check. These are never anchors."""
+    school={}
+    # Only an independent personal source can corroborate a new staff page.
+    eligible={k:p for k,p in people.items() if 'personal' in urls[k].values()}
+    used=0
+    if eligible and room>=59:
+        try:
+            _,summary=du_directory.discover(eligible,profile_links=school)
+            used=summary['requests']
+            stats['university']=summary
+        except (ValueError,TypeError,KeyError,OSError,IndexError,RecursionError,AssertionError):
+            school={}
+            used=59
+            stats['university']={'error':1}
+    extra=0
+    for key,p in people.items():
+        history={tidy(s[1]) for s in p.get('sources',[]) if isinstance(s,list) and len(s)>1
+                 and re.search(r'\b(historic(?:al)?|former|previous|archive[d]?)\b',str(s[0]),re.I)}
+        citations=(u for u in citation_urls(p) if u not in history and _PERSON_PATH.search(urlsplit(u).path)
+                   and not re.search(r'\.(?:pdf|docx?|xlsx?|jpg|png|svg|zip)/?$',urlsplit(u).path,re.I))
+        added=0
+        for url in [*sorted(school.get(key,())),*citations]:
+            if (url in urls[key] or url in found[key] or not publishable(url)
+                    or not institution(url) or '/~' in url or url.rstrip('/')==tidy(p.get('home')).rstrip('/')):
+                continue
+            found[key][url]='official'
+            added+=1
+            if added==2:break
+        extra+=added
+    stats['additional_staff_links']=extra
+    return used
+
+
 def read_candidates(people,urls,cache,load,retried,stats,registry=None,authors=None):
     """Use remaining capacity only after all primary checks, including their retries."""
     room=1200-len(cache)-len(retried)
@@ -111,6 +151,8 @@ def read_candidates(people,urls,cache,load,retried,stats,registry=None,authors=N
         except (ValueError,TypeError,KeyError,OSError,IndexError,RecursionError,AssertionError):
             stats[label]={'error':1}
             total+=budget
+    staff=defaultdict(dict)
+    total+=staff_leads(people,urls,staff,room-total-16,stats)
     stats['index_requests']=total
     # An optional source never consumes the capacity reserved for core checks.
     capacity=min(240,max(0,room-total-16))
@@ -131,7 +173,7 @@ def read_candidates(people,urls,cache,load,retried,stats,registry=None,authors=N
                         if url not in urls[key]:found[key][url]=kind
                 except (ValueError,TypeError,IndexError,RecursionError):
                     continue
-            for u,t in sorted(found[key].items()):
+            for u,t in sorted(found[key].items())+list(staff[key].items()):
                 if len(queued[key])>=4:break
                 if not urlsplit(u).path:u+='/'
                 if u in queued[key] or u.rstrip('/')==tidy(p.get('home')).rstrip('/'):continue

@@ -43,6 +43,22 @@ class DuDirectoryTests(TestCase):
         self.assertEqual(found,{'a':{'DU college staff list','DU college profile link',
                                      'DU college staff page','DU college rank agrees'}})
 
+    def test_optional_profile_links_require_an_individual_html_page(self):
+        roster='<h1>Economics</h1>'+CARD+'<a href="FacultyDetail.aspx?id=6">View More</a>'
+        page='<h1>Dr. Anita Example</h1>'+RANK
+        for response,expected in (
+                (dict(status='ok',url=PERSON_URL,html=page),{'a':{PERSON_URL}}),
+                (dict(status='ok',url=PERSON_URL,html=page+'<h2>Other Name</h2>'+RANK),{}),
+                (dict(status='ok',url=PERSON_URL,pdf_text='Anita Example\nEconomics'),{}),
+                (dict(status='ok',url=COLLEGE,html=page),{}),
+                (dict(status='timeout'),{})):
+            links={}
+            with patch.object(du,'fetch',side_effect=[dict(status='ok',url=COLLEGE,html=roster),response]):
+                result,stats=du.discover({'a':PERSON},profile_links=links)
+            self.assertEqual(links,expected)
+            self.assertEqual(stats['requests'],2)
+            self.assertNotIn('http',str(result))
+
     def test_public_profile_cannot_be_inferred_from_roster(self):
         roster='<h1>Economics</h1>'+CARD+'<a href="FacultyDetail.aspx?id=6">View More</a>'
         page='<h1>Other Person</h1><p>Anita Example</p>'

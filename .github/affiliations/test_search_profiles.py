@@ -32,6 +32,46 @@ class PublicSearch(TestCase):
         self.staff=f'<h1>{NAME}</h1><a href="{PERSONAL}">Personal website</a>'
         self.cache={STAFF:observed(self.staff,STAFF),PERSONAL:observed(self.personal,PERSONAL)}
 
+    def test_staff_link_can_support_a_move_only_with_matching_details(self):
+        from collections import defaultdict
+        d=item()
+        p=d.people[KEY]
+        urls={KEY:{PERSONAL:'personal'}}
+        def discover(people,profile_links):
+            profile_links[KEY]={STAFF}
+            return {},{'requests':3}
+        leads=defaultdict(dict)
+        with patch.object(search.du_directory,'discover',side_effect=discover):
+            self.assertEqual(search.staff_leads({KEY:p},urls,leads,59,{}),3)
+        self.assertEqual(leads[KEY],{STAFF:'official'})
+        html=f'<h1>{NAME}</h1><p>{ROLE}</p><p>Sonipat, India</p><p>{MAIL}</p>'
+        for example in [html,html.replace(MAIL,'another@ashoka.edu.in'),html.replace(NAME,'Another Name'),
+                        html.replace(ROLE,'Professor'),html.replace(MAIL,'')]:
+            rows=evidence()[:1]
+            cache={STAFF:observed(example,STAFF)}
+            search.investigate(p,leads[KEY],cache,rows)
+            changes=decide(d,{KEY:rows})[1]
+            if example==html:
+                self.assertEqual(changes[KEY]['fields']['last'],'Ashoka University')
+                self.assertFalse(rows[-1]['anchor'])
+            else:
+                self.assertFalse(changes)
+        rows=[]
+        search.investigate(p,leads[KEY],{STAFF:observed(html,STAFF)},rows)
+        self.assertFalse(rows)
+
+    def test_references_skip_pdfs_social_sites_and_rosters(self):
+        from collections import defaultdict
+        leads=defaultdict(dict)
+        refs=[STAFF,STAFF+'staff.pdf',SOCIAL,'https://bad.example.net/team/example',
+              'https://www.ashoka.edu.in/faculty/','https://www.ashoka.edu.in/login/team/example']
+        p=dict(self.p,sources=[['Reference',url] for url in refs])
+        with patch.object(search.du_directory,'discover') as listing:
+            used=search.staff_leads({KEY:p},{KEY:{PERSONAL:'personal'}},leads,58,{})
+        listing.assert_not_called()
+        self.assertEqual(used,0)
+        self.assertEqual(leads[KEY],{STAFF:'official'})
+
     def test_staff_endorsement_and_independent_email(self):
         status=search.investigate(self.p,{PERSONAL:'personal'},self.cache,self.rows)
         self.assertIn('independent appointment match',status)
