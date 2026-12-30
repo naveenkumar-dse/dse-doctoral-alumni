@@ -53,12 +53,22 @@ The checker cannot confirm every appointment. Many people have no independent pu
 
 ## Finding outdated affiliations
 
-The checker compares every eligible entry with the public staff lists in \`sources.json\`, including entries without a working profile link. It compares full names and recorded aliases after normalising spaces and initials. A namesake, a visiting position or a second appointment can produce a match. Neither a staff list nor a linked page found through that list can authorise an edit on its own.
+The checker compares every eligible entry with the public staff lists in `sources.json`, including entries without a working profile link. It compares full names and recorded aliases after normalising spaces and initials. A namesake, a visiting position or a second appointment can produce a match. Neither a staff list nor a linked page found through that list can authorise an edit on its own.
 
-* In \`counts.json\`, check \`staff_lists\` for inaccessible pages and \`entries_on_lists\` for coverage. A readable page can still be incomplete. In \`profiles.csv\`, the last two columns give the matching institution domains and any concerns. They contain no proposed changes from unverified pages.
+* In `counts.json`, check `staff_lists` for inaccessible pages and `entries_on_lists` for coverage. A readable page can still be incomplete. In `profiles.csv`, the last three columns give the matching institution domains, any concerns and public search results. They contain no proposed changes from unverified pages.
 * A profile hosted by another institution or a different job title next to the person's name warrants review even if the existing employer still has a working profile. Check the person's academic website, the new employer and dated records. Distinguish permanent, honorary and visiting roles. Confirm the work email, location, profile destination and related directory entries separately.
 * A missing name raises a coverage question only on selected institution-wide lists that also contain at least three distinct names currently associated with that institution. A missing name, a broken link or a blocked page cannot establish a departure. Institutions outside the catalogue and staff lists that load only through scripts may require a manual search.
 * These signals remain separate from the two-source decision and the independent confirmation run. They cannot approve a change or prevent a verified correction to another record.
+
+## Searching for profiles beyond existing links
+
+The scheduled workflow checks every non-memorial entry eligible for research, including those without a personal site. It compares names locally with employer sitemaps and the EconPapers RePEc author register. It also follows references on named profile pages. A matching name or URL identifies a possible source. It cannot establish identity, employment or a departure.
+
+* The reader checks up to 140 employer sitemap roots and 66 same-host subindexes. It rejects cross-host redirects and XML declarations that define entities. It reads up to 26 RePEc surname indexes and 100 unambiguous author records. It stops on rate limiting or repeated RePEc errors. The sitemap and RePEc stages have time budgets of 250 and 180 seconds respectively.
+* Existing sources take priority within the overall budget. The reader may request up to 240 additional person pages across two passes, with at most four per entry. Search failures leave the existing evidence intact. See `counts.json → public_search` for requests, time limits, errors and overlapping counts. `Public profile search` in the CSV gives the outcome for each entry. Neither count measures confirmed appointments.
+* A new search result needs an independent source already on file. Both pages must agree on the role, institution and individual work email. To adopt a newly found homepage, require the existing employer profile to link to it and the published email and position to agree. Preserve the existing safeguards on titles, moves, associated entries, independent confirmation and publication.
+* GitHub reads public LinkedIn profile references on named pages. It never signs in to LinkedIn or requests its pages. Conflicting profile identifiers on established sources hold the affected entry for another check. A reference on a possible namesake's page cannot block a well-supported correction. A social account or search snippet cannot authorise a change.
+* A separate 30-day Codex task on the maintainer's Mac searches the public web, including indexed LinkedIn results, for missing websites and unresolved alerts. It can add corroborated source URLs to `sources.json` and request the normal workflow. It cannot directly edit profiles or override the publication checks. This supplementary search requires the device and Codex to be available. Scheduled GitHub checks run independently. The pause variable applies to both.
 
 ## Optional editorial corrections
 

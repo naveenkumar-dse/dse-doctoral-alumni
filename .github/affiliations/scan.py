@@ -6,6 +6,7 @@ from directory import EXTRA, protected, seeds, identity, norm, domain, instituti
 from evidence import Page, source_links, analyse, has_name
 from reader import safe_url, fetch
 import watch
+import search_profiles
 from discovery import confirm_profiles
 
 _MAX_REQUESTS=1200
@@ -63,16 +64,16 @@ def inputs(directory,keys):
         result[k]={} if protected(p) else links
     return result
 
-def collect(directory, keys, replay=False):
+def collect(directory, keys, replay=False, expand=False):
     cache={}
     retried=set()
     urls=inputs(directory,keys)
-    anchors={k:set(u) for k,u in urls.items()}
+    anchors={k:dict(u) for k,u in urls.items()}
     # Re-discover from the same catalogue on the second read-only runner.
     rosters=EXTRA['rosters']
     if replay:
         # Never parse downloaded PDFs in the job eligible to publish.
-        for k in urls:urls[k]={u:t for u,t in urls[k].items() if t in ('personal','official')}
+        for k in urls:urls[k]={u:t for u,t in urls[k].items() if t!='cv'}
     load([u for batch in urls.values() for u in batch]+rosters,cache,retried)
     for key,links in urls.items():
         p=directory.people[key]
@@ -93,6 +94,16 @@ def collect(directory, keys, replay=False):
     facts=watch.AuditFacts()
     if not replay:
         watch.compare(facts,directory,urls,rosters,cache)
+    candidates={}
+    facts.search_stats={}
+    facts.search_results={}
+    if expand:
+        people={k:directory.people[k] for k in urls if not protected(directory.people[k])}
+        baseline=set(cache)
+        # Keep supplementary searches out of the minimum primary coverage calculation.
+        candidates=search_profiles.read_candidates(people,urls,cache,load,retried,facts.search_stats)
+    else:
+        baseline=set(cache)
     for k,links in urls.items():
         p=directory.people[k]
         rows=[]
@@ -117,9 +128,12 @@ def collect(directory, keys, replay=False):
                 continue
             if not replay and ev['match'] and kind in ('official','personal','roster'):
                 ev['job_label_differs']=watch.title_differs(p,page)
-            ev['anchor']=u in anchors[k]
+            ev['anchor']=anchors[k].get(u)==kind
             ev['status']='identified' if ev['match'] else 'name_unconfirmed'
             rows.append(ev)
         confirm_profiles(p,rows,cache)
+        if expand and not protected(p):
+            facts.search_results[k]=search_profiles.investigate(p,candidates.get(k,{}),cache,rows)
         facts[k]=rows
-    return facts,Counter(m['status'] for _,m in cache.values()),sum(cache[u][1]['status']=='ok' for u in rosters)
+    facts.search_stats['results']=search_profiles.summary(facts.search_results)
+    return facts,Counter(cache[u][1]['status'] for u in baseline),sum(cache[u][1]['status']=='ok' for u in rosters)

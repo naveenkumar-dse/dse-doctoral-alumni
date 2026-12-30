@@ -207,7 +207,7 @@ def _pdf(body, end, pages=20):
         return text
 
 
-def _read(url, end):
+def _read(url, end, sitemap=False):
     seen = set()
     permanent = True
     budget = _LIMIT
@@ -221,11 +221,19 @@ def _read(url, end):
         budget -= cost
         if status in _REDIRECT:
             permanent &= status in (301, 308)
-            url = _redirect(url, headers)
+            target = _redirect(url, headers)
+            if sitemap and urlsplit(url).hostname.removeprefix('www.')!=urlsplit(target).hostname.removeprefix('www.'):
+                raise _Stop('domain_change')
+            url = target
             continue
         if status != 200:
             raise _Stop("http_" + str(status))
         mime = headers.get_content_type()
+        if sitemap:
+            if (mime not in ("text/xml","application/xml","text/plain","application/xhtml+xml")
+                    or b"\x00" in body or b"<!DOCTYPE" in body.upper() or b"<!ENTITY" in body.upper()):
+                raise _Stop("unsupported")
+            return dict(url=url,status="ok",xml=body.decode("utf-8-sig","replace"))
         html = pdf_text = ""
         if mime == "application/pdf" and body.startswith(b"%PDF-"):
             if os.getenv("DSE_REPLAY") == "1":
@@ -273,7 +281,10 @@ def _department(url,end):
 def fetch(url: str) -> dict:
     return _bounded_read(url)
 
-def _bounded_read(url,legacy=False):
+def fetch_sitemap(url):
+    return _bounded_read(url,sitemap=True)
+
+def _bounded_read(url,legacy=False,sitemap=False):
     """Return HTML or PDF evidence. Fail closed without exposing request details."""
     result = dict(url="", status="timeout", html="", pdf_text="", permanent=False)
     end = time.monotonic() + _TIMEOUT
@@ -285,7 +296,10 @@ def _bounded_read(url,legacy=False):
                 result.update(_department(url,end))
                 return
             result["url"] = _canonical(url)
-            result.update(_read(result["url"], end))
+            if sitemap:
+                result.update(_read(result["url"], end, sitemap=True))
+            else:
+                result.update(_read(result["url"], end))
         except _Stop as stop:
             result["status"] = str(stop)
         except (TimeoutError, socket.timeout, subprocess.TimeoutExpired):

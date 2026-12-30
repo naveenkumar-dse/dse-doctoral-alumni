@@ -96,20 +96,22 @@ def report(directory,facts,counts,rosters,decisions,changes):
     signals={k:watch.alerts(p,facts[k],lists.get(k,set())) for k,p in directory.people.items()}
     for k in getattr(facts,'check_listing',set()):
         signals[k].add('check staff list coverage')
+    search=getattr(facts,'search_stats',{})
+    results=getattr(facts,'search_results',{})
     n_signals=sum(bool(v) for v in signals.values())
     total=len(facts)
     available=sum(any(r['status'] in ('identified','cv_match') for r in rows) for rows in facts.values())
     with (REPORT/'profiles.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f)
         w.writerow(['Directory ID','Name','Published institution','Published role','Decision',
-                    'Links considered','Name matches on HTML','CV name matches','Source results','Candidate fields','Staff lists with matching names','Affiliation review'])
+                    'Links considered','Name matches on HTML','CV name matches','Source results','Candidate fields','Staff lists with matching names','Affiliation review','Public profile search'])
         for key,p in directory.people.items():
             rows=facts[key]
             metrics=Counter(r['status'] for r in rows)
             w.writerow(map(safe_cell,[key,p['name'],employer(p),title(p),decisions[key],len(rows),
                 metrics['identified'],metrics['cv_match'],', '.join(k+' '+str(v) for k,v in sorted(metrics.items())),
                 ', '.join(sorted(changes.get(key,{}).get('fields',{}))),
-                ', '.join(sorted(lists.get(key,set()))),', '.join(sorted(signals[key]))]))
+                ', '.join(sorted(lists.get(key,set()))),', '.join(sorted(signals[key])),', '.join(sorted(results.get(key,())))]))
     leads=write_queue(directory,facts,decisions)
     flagged=quality.audit(directory,REPORT)
     stats={'priority_review':leads,'review_flags_on_records':flagged,'profiles':total,'sections':dict(Counter(k.split(':')[0] for k in facts)),
@@ -118,7 +120,7 @@ def report(directory,facts,counts,rosters,decisions,changes):
            'decisions':dict(levels),'candidate_records':len(changes),'unique_urls':sum(counts.values()),
            'url_results':dict(counts),'readable_rosters':rosters,
            'staff_lists':rosters_checked,'entries_on_lists':len(lists),
-           'affiliation_signals':n_signals,
+           'affiliation_signals':n_signals,'public_search':search,
            'entries_on_lists_without_matched_page':sum(
                not any(r['status'] in ('identified','cv_match') for r in facts[k]) for k in lists)}
     (REPORT/'counts.json').write_text(json.dumps(stats,indent=2,sort_keys=True)+'\n')
@@ -128,6 +130,10 @@ def report(directory,facts,counts,rosters,decisions,changes):
            f'{len(lists)} entries matched a name on a list. '
            f'{n_signals} entries have a possible institutional or title difference. '
            'A second appointment or a namesake can explain a difference. See review.csv and profiles.csv.',
+           '',f"Public profile discovery covered {search.get('eligible',0)} entries. "
+           f"Institutional indexes yielded leads for {search.get('institution',{}).get('matched',0)} entries. "
+           f"RePEc returned homepage links for {search.get('repec',{}).get('entries_with_links',0)}. "
+           "These groups can overlap. LinkedIn references are compared without accessing LinkedIn.",
            '',f'{len(changes)} entries qualify for a second check. The audit itself makes no edits.',
            '', 'A name match alone does not verify an appointment. See profiles.csv for individual results.',
            '', '| Decision | Records |','|---|---:|']
@@ -157,7 +163,7 @@ def unchanged_groups(directory,changes,expected):
                   for k in group)
 
 def audit(directory):
-    facts,counts,rosters=collect(directory,directory.people)
+    facts,counts,rosters=collect(directory,directory.people,expand=True)
     decisions,changes=decide(directory,facts)
     report(directory,facts,counts,rosters,decisions,changes)
     deferred=any(reason.startswith('verified but deferred') for reason in decisions.values())
@@ -180,7 +186,7 @@ def reproduce(directory):
     # A second read-only runner must independently arrive at the same edits.
     keys=selected(directory)
     os.environ['DSE_REPLAY']='1'
-    facts,_,_=collect(directory,keys,replay=True)
+    facts,_,_=collect(directory,keys,replay=True,expand=True)
     _,changes=decide(directory,facts)
     confirmed=unchanged_groups(directory,changes,json.loads(os.environ['EXPECTED_DIGEST']))
     held=sorted(set(keys)-set(confirmed))

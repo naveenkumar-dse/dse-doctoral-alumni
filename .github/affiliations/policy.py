@@ -42,7 +42,7 @@ def pair(p,rows):
             if (institution(b)!=org or not independent(a,b) or not publishable(a) or
                 not publishable(b) or urlsplit(b).path in ('','/') or '/~' in b):continue
             if any(r['url']!=r['seed'] and not r['permanent'] for r in (personal,official)):continue
-            # At least one URL was verified and recorded by a human before this run.
+            # At least one URL must already be a verified source in the directory.
             if not (personal['anchor'] or official['anchor']):continue
             if any(r['kind'] in ('personal','official') and
                    r['status'] in ('name_unconfirmed','domain_change') for r in rows):
@@ -172,6 +172,8 @@ def decide(directory,facts):
             decisions[k]='historical record'
         elif k in EXTRA['review_only'] or p.get('retired'):
             decisions[k]='manual review only'
+        elif 'conflicting established profile links' in getattr(facts,'search_results',{}).get(k,()):
+            decisions[k]='profile identity needs review'
         else:
             status,proof=pair(p,rows)
             if proof:
