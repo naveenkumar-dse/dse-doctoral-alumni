@@ -84,7 +84,7 @@ jobs:
     needs: calendar
     if: needs.calendar.outputs.due == 'true' && needs.calendar.outputs.repair != 'true' && inputs.mode != 'tests'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 48
     outputs:
       retry_profiles: ${{ steps.scan.outputs.retry }}
       retry_education: ${{ steps.graduates.outputs.retry }}
@@ -149,6 +149,27 @@ jobs:
       - name: Flag an incomplete supplementary search
         if: steps.depth.outcome == 'failure'
         run: echo "::warning::Supplementary name search incomplete. The original audit and publication rules are unchanged."
+
+      - name: Follow up individual CVs, academic websites and university archives
+        id: followup
+        if: steps.depth.outcome == 'success'
+        timeout-minutes: 8
+        continue-on-error: true
+        run: python3 -B .github/affiliations/followup.py
+      - name: Save dated evidence separately from appointment decisions
+        if: steps.followup.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        continue-on-error: true
+        with:
+          name: profile-followup
+          path: |
+            out/followup.csv
+            out/followup.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Flag unavailable follow-up evidence
+        if: steps.followup.outcome == 'failure'
+        run: echo "::warning::Profile follow-up incomplete. Unverified details remain unchanged."
 
   confirm:
     needs: audit

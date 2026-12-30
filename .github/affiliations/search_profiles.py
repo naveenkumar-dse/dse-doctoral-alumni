@@ -1,6 +1,8 @@
 """Find independent public person pages and compare identity evidence before policy checks."""
 from collections import Counter, defaultdict
 from hashlib import sha256
+from pathlib import Path
+import json
 import re
 from urllib.parse import urljoin, urlsplit
 from directory import EXTRA, domain, institution, independent, tidy, norm, employer
@@ -84,6 +86,14 @@ def extra_links(p,page,url):
     return result
 
 
+_SUPPLEMENT=json.loads(Path(__file__).with_name('followup_sources.json').read_text())
+
+
+def references(key,person):
+    record=_SUPPLEMENT.get(key,{})
+    return record if record.get('name')==person['name'] else {}
+
+
 _PERSON_PATH=re.compile(r'/(?:people|person|profiles?|staff|faculty|directory|researchers?|'
                         r'team|members?|experts?|bio|economists?)/[^/]+',re.I)
 
@@ -107,7 +117,8 @@ def staff_leads(people,urls,found,room,stats):
     for key,p in people.items():
         history={tidy(s[1]) for s in p.get('sources',[]) if isinstance(s,list) and len(s)>1
                  and re.search(r'\b(historic(?:al)?|former|previous|archive[d]?)\b',str(s[0]),re.I)}
-        citations=(u for u in citation_urls(p) if u not in history and _PERSON_PATH.search(urlsplit(u).path)
+        references_on_file=references(key,p).get('links',[])
+        citations=(u for u in [*citation_urls(p),*references_on_file] if u not in history and _PERSON_PATH.search(urlsplit(u).path)
                    and not re.search(r'\.(?:pdf|docx?|xlsx?|jpg|png|svg|zip)/?$',urlsplit(u).path,re.I))
         added=0
         for url in [*sorted(school.get(key,())),*citations]:
@@ -191,7 +202,7 @@ def investigate(p,candidates,cache,rows,key=None,registry=()):
     """Use matches for corroboration. A search result cannot be an identity anchor."""
     status=set()
     original={v for r in rows if (v:=linkedin(r.get('seed','')))}
-    reference=EXTRA.get('linkedin_reference_digests',{}).get(key)
+    reference=EXTRA.get('linkedin_reference_digests',{}).get(key) or references(key,p).get('reference')
     if original:status.add('LinkedIn link on file')
     if reference:status.add('LinkedIn identity reference')
     if registry:status.add('public register LinkedIn lead')

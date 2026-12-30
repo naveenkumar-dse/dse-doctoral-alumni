@@ -38,11 +38,12 @@ def _labels(person):
     return names
 
 
-def _path(labels):
+def _path(labels,expanded=False):
     # Include humans with no links, otherwise a second namesake would be invisible.
     terms = ' '.join(json.dumps(name) + '@en' for name in labels)
+    predicate = '(rdfs:label|skos:altLabel)' if expanded else 'rdfs:label'
     query = ('SELECT ?name ?person ?website ?linkedin WHERE { VALUES ?name { ' + terms +
-             ' } ?person rdfs:label ?name ; wdt:P31 wd:Q5 . '
+             ' } ?person '+predicate+' ?name ; wdt:P31 wd:Q5 . '
              'OPTIONAL { ?person wdt:P856 ?website } OPTIONAL { ?person wdt:P6634 ?linkedin } '
              '} LIMIT ' + str(_MAX_ROWS + 1))
     return '/sparql?' + urlencode({'format':'json', 'query':query})
@@ -71,13 +72,13 @@ def _request(path, end):
             return 200, bindings
 
 
-def _lookup(labels, deadline):
+def _lookup(labels, deadline, expanded=False):
     end = min(deadline, time.monotonic() + reader._TIMEOUT)
     result = []
 
     def run():
         try:
-            result.append(_request(_path(labels), end))
+            result.append(_request(_path(labels,expanded), end))
         except Exception:
             # DNS, TLS, network and malformed service responses leave this batch unresolved.
             result.append((0, []))
@@ -124,11 +125,17 @@ def _parse(rows, labels):
     return entities, links, handles
 
 
-def discover(people):
+def discover(people, expanded=False):
     """Each lead must still pass independent identity and appointment checks downstream."""
     start = time.monotonic()
     deadline = start + _SECONDS
     names = {k:_labels(p) for k,p in people.items() if not protected(p)}
+    if expanded:
+        for variants in names.values():
+            for name in tuple(variants):
+                # Only vary punctuation. Never guess the words behind initials.
+                variants.add(name.replace('.',''))
+                variants.add(re.sub(r'(?<=\.) (?=[A-Z]\.)','',name))
     labels = sorted(set().union(*names.values()))
     stats = dict(requests=0, eligible=len(names), labels=len(labels), checked=0, matched=0,
                  ambiguous=0, errors=0, rate_limited=0, timed_out=0,
@@ -144,7 +151,7 @@ def discover(people):
             time.sleep(1)
         batch = labels[i:i+_BATCH]
         stats['requests'] += 1
-        status, rows = _lookup(batch, deadline)
+        status, rows = _lookup(batch, deadline, True) if expanded else _lookup(batch, deadline)
         if status in (401, 403, 429, 503) or status == -1 or 300 <= status < 400:
             stats['rate_limited'] = int(status == 429)
             stats['timed_out'] = int(status == -1)
