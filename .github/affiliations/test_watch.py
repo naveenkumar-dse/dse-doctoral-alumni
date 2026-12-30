@@ -7,7 +7,7 @@ import check
 from types import SimpleNamespace
 import unittest
 from directory import EXTRA, institution
-from evidence import Page
+from evidence import Page, source_links
 from policy import pair
 import watch
 
@@ -62,6 +62,13 @@ class WatchTests(unittest.TestCase):
         other=dict(kind='official',status='identified',url='https://www.iwmi.org/people/example/')
         self.assertIn('named page at another institution', watch.alerts(p,[other],set()))
         self.assertNotIn('named page at another institution', watch.alerts(p,[dict(other,status='name_unconfirmed')],set()))
+
+    def test_roster_links_require_full_name_and_same_institution(self):
+        page = Page('<a href="/people/other/">Other Person</a>'
+                    '<a href="/people/right/">Dr First Person</a>'
+                    '<a href="https://www.iwmi.org/people/another/">First Person</a>')
+        self.assertEqual(source_links(page, 'https://icrier.org/researchers/', 'First Person', 'roster'),
+                         {'https://icrier.org/people/right/':'roster'})
 
     def test_roster_catalogue(self):
         self.assertEqual(len(EXTRA['rosters']),len(set(EXTRA['rosters'])))

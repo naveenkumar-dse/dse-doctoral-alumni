@@ -95,13 +95,16 @@ def source_links(page, url, name, kind):
     """Only one hop to a known employer or a profile explicitly linked by that employer."""
     found={}
     for href,label in page.links:
+        # Most staff list links belong to other people. Test the label before parsing a URL.
+        if kind=='roster' and not named(name,label):
+            continue
         try:
             link=tidy(urljoin(url,href))
             loc=urlsplit(link)
             if not safe_url(link) or not link.startswith('https://') or loc.query or loc.path in ('','/'): continue
             host=domain(link)
             org=institution(link)
-            if kind=='roster' and named(name,label) and org and org==institution(url):
+            if kind=='roster' and org and org==institution(url):
                 found[link]='roster'
             if kind=='personal' and org and (named(name,label) or org in institution_in(label)
                   or norm(label) in ('faculty profile','university profile','institutional profile','staff page','faculty page')):
