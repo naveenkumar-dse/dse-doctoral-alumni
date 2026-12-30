@@ -1,10 +1,45 @@
 {
   "rosters": [
+    "https://cprindia.org/faculty/",
+    "https://cprindia.org/research-staff/",
+    "https://csep.org/researchers/",
+    "https://dcac.du.ac.in/home/department/Department-of-Economics",
+    "https://eco.iiserb.ac.in/people.php",
     "https://econdse.org/faculty/",
-    "https://www.du.ac.in/index.php?page=department-of-economics",
+    "https://icrier.org/researchers/",
+    "https://iegindia.org/researchers/",
+    "https://isid.org.in/faculty/",
+    "https://jgu.edu.in/jsgp/faculty",
+    "https://jnu.ac.in/csrd-faculty",
+    "https://kmc.du.ac.in/p/143/economics",
+    "https://lakshmibaicollege.in/index.php/academics/department_details/3",
+    "https://rbi.org.in/Content/deputygovernors.html",
+    "https://satyawati.du.ac.in/teaching.php",
+    "https://sau.int/faculty-of-economics-fe/fe-faculty/",
+    "https://sgtbkhalsadu.ac.in/academics/departments/Economics/faculty",
+    "https://shyamlale.du.ac.in/department-of-economics/faculty/",
+    "https://uwsbkolkata.com/faculties/",
     "https://www.ashoka.edu.in/department/department-of-economics/",
-    "https://iegindia.org/faculty/",
-    "https://www.ncaer.org/people/"
+    "https://www.dsc.du.ac.in/faculty-profile/?department_type=5726",
+    "https://www.du.ac.in/index.php?page=department-of-economics",
+    "https://www.ecindia.org/Office-Bearers.htm",
+    "https://www.economics.iitb.ac.in/faculty.html",
+    "https://www.hansrajcollege.ac.in/academics/departments/arts-and-commerce/economics/faculty",
+    "https://www.hinducollege.ac.in/faculty_profiles.aspx",
+    "https://www.ihdindia.org/people/",
+    "https://www.iitrpr.ac.in/hss/faculty",
+    "https://www.isedonline.org/peoples.php",
+    "https://www.isine.ac.in/faculty.php",
+    "https://www.iwmi.org/people/",
+    "https://www.jdm.du.ac.in/economics-faculty.php",
+    "https://www.jnu.ac.in/cesp/faculty",
+    "https://www.mahindrauniversity.edu.in/schools/school-of-law/",
+    "https://www.mirandahouse.ac.in/academics/departments/economics/economics_faculty.php",
+    "https://www.ncaer.org/peoples/",
+    "https://www.newyorkfed.org/research/economists/expertise.html",
+    "https://www.pitzer.edu/academics/field-groups-departments/economics",
+    "https://www.ststephens.edu/department/department-of-economics",
+    "https://www.terisas.ac.in/faculty-search-results.php?depid=13"
   ],
   "profiles": {
     "mphil:anshumaan-tuteja": {
@@ -30,6 +65,9 @@
     "mphil:saloni-chopra": {
       "official": [
         "https://www.st-andrews.ac.uk/business-school/people/economics/sc496/"
+      ],
+      "lead": [
+        "https://research-portal.st-andrews.ac.uk/en/persons/saloni-chopra/"
       ]
     },
     "mphil:shantanu-khanna": {
@@ -50,6 +88,9 @@
     "faculty:amartya-sen": {
       "official": [
         "https://www.economics.harvard.edu/people/amartya-sen"
+      ],
+      "lead": [
+        "https://philosophy.fas.harvard.edu/people/amartya-sen"
       ]
     },
     "faculty:jagdish-bhagwati": {
@@ -115,6 +156,86 @@
     "mphil:tatineni-adi-bhavani": {
       "lead": [
         "https://iegindia.org/upload/profile_publication/100516_150202adicv.pdf"
+      ]
+    },
+    "mphil:payal-malik": {
+      "official": [
+        "https://icrier.org/ipcide_team/ms-payal-malik/"
+      ]
+    },
+    "phd:d22952": {
+      "official": [
+        "https://www.iwmi.org/people/deepak-varshney/"
+      ]
+    },
+    "faculty:farzana-afridi": {
+      "lead": [
+        "https://www.isid.ac.in/~cecfee/member/farzana-afridi-2/"
+      ]
+    },
+    "faculty:shreekant-gupta": {
+      "lead": [
+        "https://csep.org/team/shreekant-gupta-2/"
+      ]
+    },
+    "faculty:partha-sen": {
+      "lead": [
+        "https://www.ifo.de/en/cesifo/network-member/sen-partha"
+      ]
+    },
+    "phd:r38": {
+      "lead": [
+        "https://jnu.ac.in/content/jsingh"
+      ]
+    },
+    "phd:d24293": {
+      "lead": [
+        "https://sxuk.edu.in/faculty_members/swapan-chakraborty"
+      ]
+    },
+    "phd:d16846": {
+      "lead": [
+        "https://www.worldbank.org/en/about/people/a/arti-grover"
+      ]
+    },
+    "phd:d28267": {
+      "lead": [
+        "https://www.dea.gov.in/index.php/whos-who/neeraj-kumar"
+      ]
+    },
+    "phd:r67": {
+      "lead": [
+        "https://www.ncaer.org/people/sudipto-mundle/"
+      ]
+    },
+    "phd:h1970-35": {
+      "lead": [
+        "https://www.uml.edu/fahss/economics/faculty/lahiri-supriya.aspx"
+      ]
+    },
+    "mphil:jagadish-prasad-sahu": {
+      "lead": [
+        "https://www.iimkashipur.ac.in/faculty/academic-areas/economics/jagadish-prasad-sahu"
+      ]
+    },
+    "mphil:monica-jain": {
+      "lead": [
+        "https://3ieimpact.org/blog-author/Monica-Jain"
+      ]
+    },
+    "mphil:priya-bhagowalia": {
+      "lead": [
+        "https://www.jnu.ac.in/Faculty/bhagowalia/"
+      ]
+    },
+    "mphil:renu-bansal": {
+      "lead": [
+        "https://srcc.edu/dr-renu-bansal"
+      ]
+    },
+    "mphil:swapan-chakraborty": {
+      "lead": [
+        "https://sxuk.edu.in/faculty_members/swapan-chakraborty"
       ]
     }
   },

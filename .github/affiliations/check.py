@@ -15,6 +15,7 @@ from evidence import ROLES, professional
 from policy import decide, pair, publishable, LIMIT, COMMON, ALLOWED
 from scan import collect, inputs
 import quality
+import watch
 
 SITE=Path('index.html')
 REPORT=Path('out')
@@ -45,6 +46,7 @@ def safe_cell(value):
 def write_queue(directory,facts,decisions):
     # A named page can raise a concern even when it cannot authorise an edit.
     leads=[]
+    lists=getattr(facts,'lists',{})
     priority=set(EXTRA.get('priority_review',[]))
     for key,p in directory.people.items():
         fields=set()
@@ -63,9 +65,21 @@ def write_queue(directory,facts,decisions):
         if decisions[key]=='cross-directory review':fields.add('linked profiles')
         if decisions[key].startswith('verified but deferred'):fields.add('next batch')
         if key in priority:fields.add('editor request')
-        if fields and decisions[key] not in ('verified change','two sources match'):
+        # Report even if the parser cannot recognise a job title, or a prior post still has a page.
+        if decisions[key] in ('verified change','two sources match'):
+            fields.clear()
+        fields.update(watch.alerts(p,facts[key],lists.get(key,set())))
+        if key in getattr(facts,'check_listing',set()):
+            fields.add('check staff list coverage')
+        if fields:
             rank=0 if key in priority else 1 if fields-{'profile destination'} else 2
-            leads.append([rank,key,', '.join(sorted(fields)),decisions[key]])
+        elif p.get('current') and not protected(p) and decisions[key] not in (
+                'verified change','two sources match'):
+            fields={'verify current post'}
+            rank=3
+        else:
+            continue
+        leads.append([rank,key,', '.join(sorted(fields)),decisions[key]])
     with (REPORT/'review.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f)
         w.writerow(['Priority','Directory ID','Check these fields','Reason held'])
@@ -76,28 +90,43 @@ def report(directory,facts,counts,rosters,decisions,changes):
     require(set(facts)==set(directory.people)==set(decisions),'Incomplete audit')
     REPORT.mkdir(exist_ok=True)
     levels=Counter(decisions.values())
+    lists=getattr(facts,'lists',{})
+    rosters_checked=getattr(facts,'roster_status',{})
+    signals={k:watch.alerts(p,facts[k],lists.get(k,set())) for k,p in directory.people.items()}
+    for k in getattr(facts,'check_listing',set()):
+        signals[k].add('check staff list coverage')
+    n_signals=sum(bool(v) for v in signals.values())
     total=len(facts)
     available=sum(any(r['status'] in ('identified','cv_match') for r in rows) for rows in facts.values())
     with (REPORT/'profiles.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f)
         w.writerow(['Directory ID','Name','Published institution','Published role','Decision',
-                    'Links considered','Name matches on HTML','CV name matches','Source results','Candidate fields'])
+                    'Links considered','Name matches on HTML','CV name matches','Source results','Candidate fields','Staff lists with matching names','Affiliation review'])
         for key,p in directory.people.items():
             rows=facts[key]
             metrics=Counter(r['status'] for r in rows)
             w.writerow(map(safe_cell,[key,p['name'],employer(p),title(p),decisions[key],len(rows),
                 metrics['identified'],metrics['cv_match'],', '.join(k+' '+str(v) for k,v in sorted(metrics.items())),
-                ', '.join(sorted(changes.get(key,{}).get('fields',{})))]))
+                ', '.join(sorted(changes.get(key,{}).get('fields',{}))),
+                ', '.join(sorted(lists.get(key,set()))),', '.join(sorted(signals[key]))]))
     leads=write_queue(directory,facts,decisions)
     flagged=quality.audit(directory,REPORT)
     stats={'priority_review':leads,'review_flags_on_records':flagged,'profiles':total,'sections':dict(Counter(k.split(':')[0] for k in facts)),
            'with_links':sum(bool(v) for v in facts.values()),'name_matches_including_cvs':available,
            'protected':sum(protected(p) for p in directory.people.values()),
            'decisions':dict(levels),'candidate_records':len(changes),'unique_urls':sum(counts.values()),
-           'url_results':dict(counts),'readable_rosters':rosters}
+           'url_results':dict(counts),'readable_rosters':rosters,
+           'staff_lists':rosters_checked,'entries_on_lists':len(lists),
+           'affiliation_signals':n_signals,
+           'entries_on_lists_without_matched_page':sum(
+               not any(r['status'] in ('identified','cv_match') for r in facts[k]) for k in lists)}
     (REPORT/'counts.json').write_text(json.dumps(stats,indent=2,sort_keys=True)+'\n')
     lines=['## DSE directory check','',f'{total} entries across the three directories. '
            f'{stats["with_links"]} had links to assess. {available} had a matching name on a page or CV.',
+           '',f'{rosters} of {len(rosters_checked)} staff lists were readable. '
+           f'{len(lists)} entries matched a name on a list. '
+           f'{n_signals} entries have a possible institutional or title difference. '
+           'A second appointment or a namesake can explain a difference. See review.csv and profiles.csv.',
            '',f'{len(changes)} entries qualify for a second check. The audit itself makes no edits.',
            '', 'A name match alone does not verify an appointment. See profiles.csv for individual results.',
            '', '| Decision | Records |','|---|---:|']

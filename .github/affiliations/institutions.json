@@ -305,7 +305,10 @@
     "home": "https://icrier.org/",
     "short": "ICRIER",
     "place": "New Delhi, India",
-    "sector": "Research institution or think tank"
+    "sector": "Research institution or think tank",
+    "email_domains": [
+      "icrier.res.in"
+    ]
   },
   "iegindia.org": {
     "name": "Institute of Economic Growth",
@@ -419,6 +422,12 @@
     "home": "https://www.isine.ac.in/",
     "short": "ISI Tezpur",
     "place": "Tezpur, India"
+  },
+  "iwmi.org": {
+    "name": "International Water Management Institute",
+    "home": "https://www.iwmi.org/",
+    "short": "IWMI",
+    "sector": "Research institution or think tank"
   },
   "jdm.du.ac.in": {
     "name": "Janki Devi Memorial College",

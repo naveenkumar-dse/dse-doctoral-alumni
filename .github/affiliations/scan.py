@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from directory import EXTRA, protected, seeds, identity, norm, domain, institution, tidy
 from evidence import Page, source_links, analyse, has_name
 from reader import safe_url, fetch
+import watch
 
 def get(url):
     data=fetch(url)
@@ -67,7 +68,9 @@ def collect(directory, keys, replay=False):
                 if len(links)<12 and u.rstrip('/')!=tidy(p.get('home')).rstrip('/'):
                     links.setdefault(u,t)
     load([u for batch in urls.values() for u in batch],cache)
-    facts={}
+    facts=watch.AuditFacts()
+    if not replay:
+        watch.compare(facts,directory,urls,rosters,cache)
     for k,links in urls.items():
         p=directory.people[k]
         rows=[]
@@ -90,6 +93,8 @@ def collect(directory, keys, replay=False):
             except (ValueError, TypeError, IndexError, RecursionError):
                 rows.append({'seed':u,'kind':kind,'status':'parse'})
                 continue
+            if not replay and ev['match'] and kind in ('official','personal','roster'):
+                ev['job_label_differs']=watch.title_differs(p,page)
             ev['anchor']=u in anchors[k]
             ev['status']='identified' if ev['match'] else 'name_unconfirmed'
             rows.append(ev)
