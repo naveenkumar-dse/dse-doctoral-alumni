@@ -60,6 +60,8 @@ The checker compares every eligible entry with the public staff lists in `source
 * A missing name raises a coverage question only on selected institution-wide lists that also contain at least three distinct names currently associated with that institution. A missing name, a broken link or a blocked page cannot establish a departure. Institutions outside the catalogue and staff lists that load only through scripts may require a manual search.
 * These signals remain separate from the two-source decision and the independent confirmation run. They cannot approve a change or prevent a verified correction to another record.
 
+For serving DSE faculty, the checker compares the departmental roll with the [central DU Economics list](https://www.du.ac.in/?page=department-of-economics). The faculty section of `graduates.json` identifies entries where DU supports the published rank despite a department discrepancy. It also identifies unresolved cases. Lists can lag behind appointment or promotion decisions. Neither list changes service records or ranks.
+
 ## Searching for profiles beyond existing links
 
 The scheduled workflow checks every non-memorial entry eligible for research, including those without a personal site. It compares names locally with employer sitemaps and the EconPapers RePEc author register. It also follows references on named profile pages. A matching name or URL identifies a possible source. It cannot establish identity, employment or a departure.

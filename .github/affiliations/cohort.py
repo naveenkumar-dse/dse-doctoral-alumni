@@ -14,7 +14,7 @@ from directory import Directory, identity, json_line, norm
 from department import discover_dse
 from graduate_entry import add_graduate, _collision, _name, _text, _title_key
 from reader import department_url, fetch, department_fetch
-from faculty_watch import inspect_roster
+from faculty_watch import inspect_roster, compare_university
 from university import discover_du, _link, LANDING
 from evidence import Page
 
@@ -170,6 +170,7 @@ def discover(html):
     d=Directory(html)
     roster=department_fetch('http://econdse.org/faculty/') if trusted else {}
     faculty=inspect_roster(d,roster.get('html',''))
+    faculty['du_comparison']=compare_university(d,faculty,fetch)
     absent=sum(not covered(d,a) for a in awards)
     changes,reasons=select(d,notices,awards,today_ist())
     # Hold all education writes if either discovery path becomes unavailable.

@@ -25,7 +25,7 @@ def _name(line):
     return name.replace(" ", "")
 
 
-def inspect_roster(directory, html):
+def inspect_roster(directory, html, university=False):
     """Report only aggregate counts and existing keys, never scraped names or contacts."""
     serving = {k: p for k, p in directory.people.items() if k.startswith("faculty:") and p.get("serving")}
     report = dict(status="unavailable", serving=len(serving), regular=0, unmatched=0,
@@ -37,6 +37,9 @@ def inspect_roster(directory, html):
     except (AssertionError, ValueError, TypeError, RecursionError):
         return report
     if len(lines) >= 600:  # Page may have truncated an incomplete listing.
+        return report
+
+    if university and not any(norm(line)=='department of economics' for line in lines):
         return report
 
     known = defaultdict(set)
@@ -52,10 +55,17 @@ def inspect_roster(directory, html):
             excluded = False
         if _TEMP.search(normal) and re.search(r"\bfaculty(?: members)?$", normal):
             excluded = True
+        if university:
+            if not normal.startswith('designation '):
+                continue
+            normal = normal.removeprefix('designation ').removesuffix(' hod')
         rank = _RANK.fullmatch(normal)
         if not rank or excluded:
             continue
-        name = _name(lines[i-1]) if i else ""
+        heading = lines[i-1] if i else ""
+        if university:
+            heading = re.sub(r"^(?:Mr|Ms|Mrs)\.?\s+", "", heading, flags=re.I)
+        name = _name(heading)
         if not name or (name in regular and regular[name] != rank[1]):
             return report
         regular[name] = rank[1]
@@ -71,11 +81,30 @@ def inspect_roster(directory, html):
                 return report
             matched[key] = rank
     # A partial or unrelated page is insufficient evidence of an absence.
-    if len(matched) * 3 < len(serving) * 2 or len(matched) * 2 < len(regular):
+    # The central roll is only used for positive corroboration. A shorter
+    # university list cannot indicate a departure from the department.
+    if not matched or len(matched) * 2 < len(regular):
+        return report
+    if not university and len(matched) * 3 < len(serving) * 2:
         return report
     same = sorted(k for k, rank in matched.items() if rank == norm(serving[k].get("rank")))
     report.update(status="ok", regular=len(regular), unmatched=sum(n not in known for n in regular),
                   name_matches=sorted(matched), role_matches=same,
                   role_disagreements=sorted(set(matched) - set(same)),
-                  possible_absences=sorted(set(serving) - set(matched)))
+                  possible_absences=[] if university else sorted(set(serving) - set(matched)))
     return report
+
+
+DU_ECONOMICS = 'https://www.du.ac.in/?page=department-of-economics'
+
+
+def compare_university(directory, department, fetch):
+    # Use the central list to explain discrepancies. No ranking, appointment or
+    # absence can be published from either roster, even when both agree.
+    response = fetch(DU_ECONOMICS)
+    ok = response.get('status') == 'ok' and response.get('url') == DU_ECONOMICS
+    roll = inspect_roster(directory, response.get('html', '') if ok else '', university=True)
+    issue = set(department['role_disagreements'] + department['possible_absences'])
+    roll['directory_roles_supported_by_du'] = sorted(issue & set(roll['role_matches']))
+    roll['department_flags_unresolved'] = sorted(issue - set(roll['role_matches']))
+    return roll

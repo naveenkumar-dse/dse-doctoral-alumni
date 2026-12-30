@@ -2,7 +2,7 @@ import unittest
 from copy import deepcopy
 from types import SimpleNamespace
 
-from faculty_watch import inspect_roster
+from faculty_watch import inspect_roster, compare_university, DU_ECONOMICS
 
 
 def entry(name, rank):
@@ -64,6 +64,33 @@ class RosterTests(unittest.TestCase):
         self.assertEqual(report["role_matches"], ["faculty:a", "faculty:c"])
         self.assertEqual(report["unmatched"], 0)
         self.assertFalse(report["possible_absences"])
+
+    def test_short_central_list_never_implies_departure(self):
+        html = '<h1>Department of Economics</h1>' + entry('Mr. Ajay Example', 'Designation > Professor')
+        result = inspect_roster(self.directory, html, university=True)
+        self.assertEqual(result['role_matches'], ['faculty:a'])
+        self.assertFalse(result['possible_absences'])
+
+    def test_central_university_comparison_is_advisory(self):
+        before = deepcopy(self.directory.people)
+        dep = inspect_roster(self.directory, ROSTER)
+        html = ('<h1>Department of Economics</h1>' +
+                entry('Prof. Ajay Example', 'Designation > Professor (HOD)') +
+                entry('Dr. Anita Rani Sample', 'Designation > Assistant Professor') +
+                entry('Prof. Example Person', 'Designation > Professor'))
+        def read(url):
+            self.assertEqual(url,DU_ECONOMICS)
+            return dict(status='ok',url=url,html=html)
+        result = compare_university(self.directory,dep,read)
+        self.assertEqual(result['directory_roles_supported_by_du'], ['faculty:b','faculty:c'])
+        self.assertFalse(result['department_flags_unresolved'])
+        self.assertEqual(before,self.directory.people)
+        self.assertEqual(dep['possible_absences'],['faculty:c'])
+        for invalid in (dict(status='robots'),dict(status='ok',url=DU_ECONOMICS+'other',html=html),
+                        dict(status='ok',url=DU_ECONOMICS,html=html.replace('Economics','History'))):
+            result = compare_university(self.directory,dep,lambda url:invalid)
+            self.assertEqual(result['status'],'unavailable')
+            self.assertEqual(result['department_flags_unresolved'],['faculty:b','faculty:c'])
 
     def test_incomplete_or_conflicting_roster(self):
         for html in (None, "", "<h2>Unavailable</h2>", entry("Example, Ajay", "Professor"),
